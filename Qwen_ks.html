@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030906">
+<title>ПИЛОТ-OS · Гайд по миссиям и свободному полёту</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030906; --bg2:#08150d; --ph:#39ff7a; --ph-hi:#c9ffdd; --ph-dim:#1f8a4c; --ph-faint:#0e3d23;
+  --glow:rgba(57,255,122,.42); --dim:#5f9c7c; --white:#eafff2;
+  --amber:#ffb347; --red:#ff5252; --cyan:#3fd9ff; --gold:#ffd75e; --mag:#ff5fd2;
+}
+body[data-theme="amber"]{
+  --bg:#0b0702; --bg2:#171006; --ph:#ffb000; --ph-hi:#ffe9bd; --ph-dim:#9c7420; --ph-faint:#40300c;
+  --glow:rgba(255,176,0,.4); --dim:#a08a54; --white:#fff3dc;
+}
+body[data-theme="ice"]{
+  --bg:#02080c; --bg2:#07141d; --ph:#45e0ff; --ph-hi:#dcf9ff; --ph-dim:#1f86a3; --ph-faint:#0c3542;
+  --glow:rgba(69,224,255,.4); --dim:#5f93a6; --white:#eafaff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ph);
+  font-family:"JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;
+  font-size:14px; line-height:1.6;
+  min-height:100vh;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(1200px 800px at 50% -10%,var(--bg2),var(--bg) 65%);}
+#scan{position:fixed;inset:0;z-index:2;pointer-events:none;display:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);}
+body.crt #scan{display:block;animation:flick 5s steps(50) infinite}
+@keyframes flick{0%,100%{opacity:.85}20%{opacity:.72}21%{opacity:.92}55%{opacity:.78}56%{opacity:.88}}
+#vig{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.55) 100%);}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");}
+#doc{position:relative;z-index:4;max-width:920px;margin:0 auto;padding:30px 28px 60px;
+  text-shadow:0 0 6px var(--glow);}
+header{border-bottom:1px solid var(--ph-dim);padding-bottom:14px;margin-bottom:24px}
+header .meta{color:var(--dim);font-size:11px;letter-spacing:1px;text-shadow:none}
+header h1{font-size:22px;font-weight:700;color:var(--ph-hi);letter-spacing:1px;margin:6px 0;
+  text-shadow:0 0 14px var(--glow)}
+header .sub{color:var(--ph);font-size:12px}
+nav.toc{border:1px solid var(--ph-faint);padding:10px 14px;margin-bottom:26px;background:rgba(0,0,0,.25)}
+nav.toc h2{color:var(--ph-hi);font-size:12px;letter-spacing:1.5px;margin-bottom:6px;text-transform:uppercase}
+nav.toc ol{list-style:none;counter-reset:toc}
+nav.toc li{counter-increment:toc;padding:2px 0;font-size:12px}
+nav.toc li::before{content:counter(toc,decimal-leading-zero) ". ";color:var(--ph-dim);margin-right:4px}
+nav.toc a{color:var(--ph);text-decoration:none;border-bottom:1px dotted var(--ph-faint)}
+nav.toc a:hover{color:var(--ph-hi);border-color:var(--ph)}
+nav.toc .sub{margin-left:18px;color:var(--dim);font-size:11px}
+section{margin-bottom:34px;page-break-inside:avoid}
+h2.ch{font-size:16px;color:var(--ph-hi);letter-spacing:1px;margin:30px 0 14px;padding-bottom:6px;
+  border-bottom:1px dashed var(--ph-dim);text-shadow:0 0 10px var(--glow)}
+h2.ch .n{color:var(--ph);font-size:12px;margin-right:8px}
+h3.m{font-size:13px;color:var(--gold);letter-spacing:.5px;margin:18px 0 8px;
+  text-shadow:0 0 8px rgba(255,215,94,.35)}
+h3.m .num{color:var(--ph-hi);margin-right:6px}
+.mission{border-left:2px solid var(--ph-faint);padding:0 0 4px 14px;margin-bottom:18px}
+.mission .row{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:12px;margin-bottom:4px}
+.mission .row .k{color:var(--dim);text-shadow:none}
+.mission .row .v{color:var(--ph)}
+.mission .row .v b{color:var(--ph-hi);font-weight:700}
+.mission .row .v .ok{color:var(--ph)}
+.mission .row .v .warn{color:var(--amber);text-shadow:0 0 6px rgba(255,179,71,.35)}
+.mission .row .v .crit{color:var(--red);text-shadow:0 0 7px rgba(255,82,82,.45)}
+.mission .row .v .gold{color:var(--gold)}
+.mission .row .v .cyan{color:var(--cyan)}
+.mission .row .v .mag{color:var(--mag)}
+.mission .tact{font-size:12.5px;color:var(--white);margin:8px 0 4px;line-height:1.55}
+.mission .err{font-size:11.5px;color:var(--dim);text-shadow:none;margin:4px 0 0;padding-left:14px;
+  border-left:1px solid var(--ph-faint)}
+.mission .err::before{content:"✗ ";color:var(--red);text-shadow:0 0 6px rgba(255,82,82,.4)}
+.mission .tip{font-size:11.5px;color:var(--cyan);text-shadow:0 0 6px rgba(63,217,255,.3);
+  margin:4px 0 0;padding-left:14px;border-left:1px solid var(--cyan)}
+.mission .tip::before{content:"→ ";color:var(--cyan)}
+pre.box{font:inherit;background:rgba(0,0,0,.35);border:1px solid var(--ph-faint);border-radius:3px;
+  padding:8px 12px;margin:8px 0;overflow-x:auto;font-size:11.5px;line-height:1.45;color:var(--ph);
+  scrollbar-width:thin;scrollbar-color:var(--ph-dim) transparent}
+pre.box::-webkit-scrollbar{height:6px}
+pre.box::-webkit-scrollbar-thumb{background:var(--ph-faint);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
+th{text-align:left;padding:5px 8px;color:var(--ph-hi);border-bottom:1px solid var(--ph-dim);
+  font-size:11px;letter-spacing:.5px;text-transform:uppercase;background:rgba(0,0,0,.3)}
+td{padding:4px 8px;border-bottom:1px solid var(--ph-faint);vertical-align:top}
+td.k{color:var(--ph-hi);font-weight:700}
+td.num{text-align:right;white-space:nowrap}
+p{margin:6px 0;font-size:12.5px;color:var(--white);line-height:1.55}
+p.dim{color:var(--dim);text-shadow:none;font-size:11.5px}
+.note{border-left:3px solid var(--ph);padding:6px 12px;margin:10px 0;font-size:12px;
+  background:rgba(57,255,122,.04)}
+.note.warn{border-color:var(--amber);background:rgba(255,179,71,.05)}
+.note.danger{border-color:var(--red);background:rgba(255,82,82,.06)}
+.note.tip{border-color:var(--cyan);background:rgba(63,217,255,.05)}
+.note b{color:var(--ph-hi)}
+kbd{background:rgba(0,0,0,.4);border:1px solid var(--ph-dim);padding:0 5px;border-radius:3px;
+  color:var(--ph-hi);font:inherit;font-weight:700;font-size:11px}
+footer{border-top:1px solid var(--ph-faint);padding-top:14px;margin-top:30px;color:var(--dim);
+  font-size:11px;text-shadow:none;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ctrl{position:fixed;top:12px;right:12px;z-index:10;display:flex;gap:6px}
+.ctrl button{background:rgba(0,0,0,.5);border:1px solid var(--ph-dim);color:var(--ph);
+  font:inherit;font-size:11px;padding:4px 8px;cursor:pointer;border-radius:3px;
+  text-shadow:0 0 6px var(--glow)}
+.ctrl button:hover{border-color:var(--ph);box-shadow:0 0 10px var(--glow)}
+@media print{
+  body{background:#fff;color:#111}
+  body::before,#scan,#vig,#grain,.ctrl{display:none!important}
+  #doc{max-width:100%;padding:10mm;text-shadow:none}
+  header h1,h2.ch,h3.m{color:#111;text-shadow:none}
+  .mission .row .v b{color:#000}
+  .ok,.warn,.crit,.gold,.cyan,.mag{color:#111!important;text-shadow:none!important}
+  pre.box,table,nav.toc{background:#f4f4f4;border-color:#bbb}
+  th{background:#e8e8e8;color:#000}
+  td,th{border-color:#ccc}
+  p,.mission .tact{color:#111}
+  .dim{color:#555}
+  .note{background:#f4f4f4;border-color:#888}
+}
+@media (max-width:640px){
+  #doc{padding:18px 14px 40px;font-size:13px}
+  header h1{font-size:18px}
+  .mission .row{grid-template-columns:90px 1fr;gap:4px 8px}
+  .ctrl{top:6px;right:6px}
+}
+</style>
+</head>
+<body class="crt" data-theme="green">
+<div id="scan"></div><div id="vig"></div><div id="grain"></div>
+<div class="ctrl">
+  <button id="bCrt" type="button">📺 CRT</button>
+  <button id="bTheme" type="button">◐ ТЕМА</button>
+  <button id="bPrint" type="button">⎙ ПЕЧАТЬ</button>
+</div>
+<div id="doc">
+
+<header>
+  <div class="meta">ПИЛОТ-OS v2.4 · БОРТОВОЙ ДОКУМЕНТ · РП-МИС-2.0</div>
+  <h1>ГАЙД ПО МИССИЯМ И СВОБОДНОМУ ПОЛЁТУ</h1>
+  <div class="sub">Тактика прохождения 30 миссий кампании + стратегия рекорда в свободном полёте</div>
+</header>
+
+<nav class="toc">
+  <h2>Содержание</h2>
+  <ol>
+    <li><a href="#s0">Общие принципы кампании</a></li>
+    <li>
+      <a href="#ch1">Глава 1 · Учебная эскадрилья</a>
+      <div class="sub">Миссии 01–06 · холмы, ветер, туман, холод, экзамен</div>
+    </li>
+    <li>
+      <a href="#ch2">Глава 2 · Региональные линии</a>
+      <div class="sub">Миссии 07–12 · дожди, лёд, город, грозы, экономия, отказ</div>
+    </li>
+    <li>
+      <a href="#ch3">Глава 3 · Горный хребет</a>
+      <div class="sub">Миссии 13–18 · перевалы, каньоны, штормы, двойной отказ</div>
+    </li>
+    <li>
+      <a href="#ch4">Глава 4 · Океанский мост</a>
+      <div class="sub">Миссии 19–24 · вода, тайфун, туман, островной маяк</div>
+    </li>
+    <li>
+      <a href="#ch5">Глава 5 · Легенды неба</a>
+      <div class="sub">Миссии 25–30 · полярка, пустыня, мегаполис, марафон</div>
+    </li>
+    <li><a href="#endless">Свободный полёт · стратегия рекорда</a></li>
+    <li><a href="#fleet">Какой борт для какой задачи</a></li>
+    <li><a href="#land">Памятка по посадке</a></li>
+  </ol>
+</nav>
+
+<section id="s0">
+  <h2 class="ch"><span class="n">00</span>ОБЩИЕ ПРИНЦИПЫ КАМПАНИИ</h2>
+  <p>Кампания построена по принципу «от простого к невозможному». Каждая глава вводит новый класс угроз, и если в первой можно лететь на Cessna с закрытыми глазами, то к пятой без DC-3 или Boeing 737 вы будете умирать на каждой второй миссии.</p>
+  <div class="note">
+    <b>Правило трёх звёзд.</b> Одна звезда — просто долететь. Две — долететь с ресурсом двигателей ≥60% и топливом ≥20%. Три — ресурс ≥85%, топливо ≥30%, уложиться в норматив хода. Норматив щедрый: для Cessna на 140 км это 62 хода. Главное — не кружить и не висеть в турбулентности.
+  </div>
+  <div class="note warn">
+    <b>Не начинайте с реактивного борта.</b> Boeing 737 снижает на 800 м за ход — без выравнивания перед касанием посадка превращается в лотерею. Первые две главы проходите на Cessna 172. С третьей — DC-3. С четвёртой — Boeing. SR-71 оставьте для рекордов и достижений.
+  </div>
+  <p><b>Универсальный заход на посадку:</b> за 6–8 ходов до полосы начинайте гасить энергию. Снижайтесь <kbd>2</kbd>, тягу вниз <kbd>5</kbd>, за 2 хода до касания — выравнивание <kbd>1</kbd> (вариометр обнуляется), затем <kbd>6</kbd>. На радаре ищите символ <span style="color:var(--ph-hi);font-weight:700">A</span>, держите курс <kbd>7</kbd>.</p>
+  <p><b>Обледенение.</b> Как только температура падает ниже нуля и погода влажная — включайте обогрев <kbd>8</kbd>. Он стоит +18% расхода, но лёд при 85%+ ест двигатели по 1.5% за ход. Экономить на обогреве — терять больше.</p>
+  <p><b>Грозовые очаги.</b> Символ <span style="color:var(--mag);font-weight:700">!</span> на радаре — это дрейфующая ячейка. Не летите сквозь неё, если есть обход. Разворот <kbd>9</kbd> на ±45° на 3–4 хода уводит на 20–40 км в сторону. Между ячейками почти всегда есть окно.</p>
+</section>
+
+<!-- ══════════ ГЛАВА 1 ══════════ -->
+<section id="ch1">
+  <h2 class="ch"><span class="n">01</span>ГЛАВА 1 · УЧЁБНАЯ ЭСКАДРИЛЬЯ</h2>
+  <p class="dim">Борт: Cessna 172 или Ан-2. Здесь вы учитесь читать приборы, держать курс и садиться. Ничего смертельного, если не паниковать.</p>
+
+  <h3 class="m"><span class="num">01</span>Первый круг</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">120 км</span></div>
+    <div class="row"><span class="k">Тип</span><span class="v"><b>Учебная</b> — продержаться 20 ходов</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно, ветер 4 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v">нет. Инструктор смотрит</span></div>
+    <div class="tact">Просто жмите <kbd>1</kbd> «СТАБ» 20 раз. Следите, чтобы скорость не упала ниже 110 км/ч (сваливание) и не превысила 300 (урон). Если появится турбулентность — держите высоту 2600+ м.</div>
+    <div class="tip">Это разминка. Не дёргайте тягу без причины.</div>
+  </div>
+
+  <h3 class="m"><span class="num">02</span>Полоса препятствий</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">140 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 8 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">холмы 800 м</span></div>
+    <div class="tact">Первая миссия, где нужно вести борт по маякам. Держите высоту не ниже 1200 м — холмы на радаре обозначены <span style="color:var(--sand)">h</span>, их высота 800 м, запас 400 м безопасен. Если маяк уходит в сторону — жмите <kbd>7</kbd> для компенсации ветра.</div>
+    <div class="err">Снижение ниже 800 м над холмами = столкновение с рельефом.</div>
+    <div class="tip">Заход на посадку: за 4 хода до A снижайтесь <kbd>2</kbd>, за 2 хода <kbd>1</kbd> (выравнивание), затем <kbd>6</kbd>.</div>
+  </div>
+
+  <h3 class="m"><span class="num">03</span>Ветреный день</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">160 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ясно / турбулентность, ветер 26+ уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">сильный боковой снос</span></div>
+    <div class="tact">Ветер 26 узлов сносит борт с маршрута каждые 2–3 хода. Компенсируйте <kbd>7</kbd> регулярно — терминал сам посчитает угол упреждения. В турбулентности высота гуляет ±160 м, держите запас 1500+ м над рельефом.</div>
+    <div class="err">Если игнорировать снос, маяк окажется сбоку, и вы пролетите мимо — потеряете 120 очков за непройденный маяк.</div>
+  </div>
+
+  <h3 class="m"><span class="num">04</span>Туман над полем</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">150 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v cyan">туман, ветер 8 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">видимость радара 4 клетки</span></div>
+    <div class="tact">Радар показывает только 4 клетки вокруг борта — это 4×8=32 км обзора при высоте 2400 м. Ориентируйтесь только по пеленгу маяка в строке «МАЯК» и по звуку предупреждений о рельефе. Снижайтесь до 1200 м — клетка станет 3 км, обзор сузится, но вы увидите ближайшие холмы.</div>
+    <div class="tip">Туман сам по себе не опасен, но в нём легко прозевать холм. Слушайте предупреждение «ВПЕРЕДИ ХОЛМЫ».</div>
+  </div>
+
+  <h3 class="m"><span class="num">05</span>Холодная ночь</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">180 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 12 уз, <b>−12°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">обледенение на малой высоте</span></div>
+    <div class="tact">Температура −12°C даже у земли. На высоте 2000 м будет около −25°C. Лёд растёт в любой влажной погоде. Включайте обогрев <kbd>8</kbd> при первых 25% льда и держите его включённым. Расход вырастет на 18%, но это дешевле, чем ремонт двигателей.</div>
+    <div class="err">Если тянуть с обогревом до 60% — скорость сваливания вырастет на 33%, и на заходе можно провалиться.</div>
+    <div class="tip">Альтернатива обогреву — снижение ниже 1500 м, где температура выше нуля. Но проверьте рельеф.</div>
+  </div>
+
+  <h3 class="m"><span class="num">06</span>Экзамен: дождь и холмы</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">200 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">дождь / облачно / турбулентность, ветер 16 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">дождь + болтанка + холмы 800 м</span></div>
+    <div class="tact">Выпускной зачёт главы 1. Всё сразу: дождь даёт 5% льда за ход на холоде, турбулентность бросает высоту, холмы требуют запаса. Держите высоту 1500+ м, обогрев включён, <kbd>7</kbd> каждые 2–3 хода. Перед посадкой — стандартный заход: 4 хода снижения, 1 выравнивание, касание.</div>
+    <div class="tip">Если уложились в 62 хода и ресурс двигателей ≥85% — три звезды.</div>
+  </div>
+</section>
+
+<!-- ══════════ ГЛАВА 2 ══════════ -->
+<section id="ch2">
+  <h2 class="ch"><span class="n">02</span>ГЛАВА 2 · РЕГИОНАЛЬНЫЕ ЛИНИИ</h2>
+  <p class="dim">Борт: Cessna 172 или DC-3 (для миссий 11–12). Появляются грозы, ледяные дожди, городская застройка и сценарные отказы.</p>
+
+  <h3 class="m"><span class="num">07</span>Дождливый рейс</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">260 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v cyan">дождь 3 / облачно 2 / ясно 1, ветер 14 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">постоянная влага, лёд 5%/ход</span></div>
+    <div class="tact">Дождь почти не прерывается. Обогрев держите включённым с первого хода — иначе к 20-му ходу наберёте 85% льда. Расход вырастет, но это дешевле ремонта. Высота 2400–3000 м, запас над рельефом 1000+ м.</div>
+  </div>
+
+  <h3 class="m"><span class="num">08</span>Ледяная корка</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">280 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ледяной дождь 2 / облачно 2 / туман 1, <b>−10°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">7% льда за ход — максимум</span></div>
+    <div class="tact">Ледяной дождь даёт 7% льда за ход, обогрев снимает 8% — чистый баланс −1% в ход. Это значит, что обогрев лишь удерживает ситуацию, но не решает её. Радикальное решение — снижение ниже 1500 м в тёплый слой или набор выше 4000 м, где влаги меньше. Держите лёд ниже 40%.</div>
+    <div class="err">При 85%+ льда двигатели теряют 1.5% за ход. К 40-му ходу на двух двигателях Cessna будет 40% ресурса — это две звезды максимум.</div>
+  </div>
+
+  <h3 class="m"><span class="num">09</span>Городской коридор</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">240 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 10 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">город <span style="color:var(--cyan)">c</span> — застройка 350 м</span></div>
+    <div class="tact">Трасса над агломерацией. Город на радаре обозначен <span style="color:var(--cyan)">c</span>, его высота 350 м. Держите высоту не ниже 800 м — иначе при случайном снижении в турбулентности врежетесь в застройку. Обходите крупные города по радару, если видите их впереди.</div>
+    <div class="tip">Город — относительно мягкая площадка для вынужденной посадки (30% шанса), но лучше не проверять.</div>
+  </div>
+
+  <h3 class="m"><span class="num">10</span>Гроза на горизонте</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">300 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">облачно / турбулентность / дождь, ветер 16 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v mag">грозовые очаги ! на радаре</span></div>
+    <div class="tact">Первая миссия с грозами. Очаги <span style="color:var(--mag)">!</span> дрейфуют каждый ход, радиус 8–18 км. Внутри: болтанка ±260 м, урон двигателям до 3.5%, шанс молнии 7% (урон 10–15%). Обходите очаги разворотом <kbd>9</kbd> на ±45°, возвращайтесь на курс <kbd>7</kbd> после выхода. Между ячейками почти всегда есть окно шириной 20–30 км.</div>
+    <div class="err">Полёт сквозь грозу = гарантированный урон двигателям и риск молнии. Не геройствуйте — обходите.</div>
+    <div class="tip">Достижение «Укротитель гроз» требует пройти сквозь очаг и победить. Но это не обязательно для прохождения миссии.</div>
+  </div>
+
+  <h3 class="m"><span class="num">11</span>Экономия топлива</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">320 км</span></div>
+    <div class="row"><span class="k">Топливо</span><span class="v crit">старт с 62% бака</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 10 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">нехватка топлива</span></div>
+    <div class="tact">Заправили не до полного. Экономьте с первого хода: тяга <kbd>5</kbd> до крейсерской 180–200 км/ч (вместо 220), снижение <kbd>2</kbd> экономит 12% расхода, набор <kbd>3</kbd> стоит +35%. Обогрев только при необходимости. Высота 2000–2400 м — достаточно для безопасности, но расход ниже, чем на 3000.</div>
+    <div class="tip">Если к 20-му ходу топливо ниже 30% — снижайтесь до 1200 м и планируйте. Дотянете.</div>
+  </div>
+
+  <h3 class="m"><span class="num">12</span>Отказ двигателя</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">300 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 12 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">сценарный отказ на 8-м ходу</span></div>
+    <div class="tact">На 8-м ходу двигатель откажет на 55%. Cessna с одним двигателем = конец полёта. Но у вас есть 7 ходов до отказа — ищите на радаре символ <span style="color:var(--ph-hi)">A</span> (запасной аэродром). Если видите его в пределах 60 км — летите туда, садитесь <kbd>6</kbd>, дозаправляйтесь и ремонтируйтесь (+18% ресурса), затем взлетайте и продолжайте.</div>
+    <div class="err">Если не найти запасной до 8-го хода — крушение. DC-3 с двумя двигателями переживёт отказ одного, но миссия рассчитана на Cessna.</div>
+    <div class="tip">Запасные аэродромы в этой миссии не включены по умолчанию — ищите естественные площадки для вынужденной посадки (равнина 85%, пустыня 80%).</div>
+  </div>
+</section>
+
+<!-- ══════════ ГЛАВА 3 ══════════ -->
+<section id="ch3">
+  <h2 class="ch"><span class="n">03</span>ГЛАВА 3 · ГОРНЫЙ ХРЕБЕТ</h2>
+  <p class="dim">Борт: DC-3 (потолок 7000 м, два двигателя). Cessna с потолком 5500 м тоже проходит, но запаса нет. Здесь горы 3000 м — снижение ниже 3000 м над горами = смерть.</p>
+
+  <h3 class="m"><span class="num">13</span>Перевал</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">340 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ясно / турбулентность, ветер 18 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">горы <span style="color:var(--red)">M</span> 3000 м</span></div>
+    <div class="tact">Хребет поперёк трассы. Держите высоту 3500–4000 м — запас 500–1000 м над горами. Если видите на радаре стену гор <span style="color:var(--red)">M</span> на всю ширину — ищите обход разворотом <kbd>9</kbd> на ±45° или набирайте до потолка борта (DC-3: 7000 м, Cessna: 5500 м). В турбулентности высота гуляет ±160 м — учитывайте это в запасе.</div>
+    <div class="err">Снижение до 2800 м над горами = столкновение с рельефом. Не экономьте топливо ценой высоты.</div>
+  </div>
+
+  <h3 class="m"><span class="num">14</span>Ледяной каньон</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">360 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ледяной дождь / облачно / турбулентность, <b>−14°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">горы 3000 м + лёд 7%/ход</span></div>
+    <div class="tact">Горы плюс ледяной дождь — худшая комбинация. Обогрев включён с первого хода, высота 3500+ м. Лёд растёт 7%/ход, обогрев снимает 8% — баланс −1%/ход, но это только удержание. Если видите, что лёд ползёт выше 40% — снижайтесь в тёплый слой ниже 2000 м, но только если под вами не горы. Ищите окна между хребтами на радаре.</div>
+    <div class="tip">Лёд поднимает скорость сваливания. При 60% льда сваливание у DC-3 — 187 км/ч вместо 140. Держите скорость с запасом.</div>
+  </div>
+
+  <h3 class="m"><span class="num">15</span>Штормовой фронт</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">380 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v mag">турбулентность / дождь, ветер 24 уз, грозность 0.9</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v mag">цепочка гроз через хребет</span></div>
+    <div class="tact">Грозовость 0.9 — это 4–5 очагов на маршруте. Они дрейфуют, но цепочка перекрывает хребет. Ищите окна между ячейками — обычно 20–30 км. Разворот <kbd>9</kbd> на ±45°, пролёт окна, возврат <kbd>7</kbd>. Не летите сквозь грозу: урон двигателям + шанс молнии. В горах потеря тяги = смерть.</div>
+    <div class="err">Если застряли между двумя очагами и не видите окна — набирайте до 5000 м, там грозы слабее.</div>
+  </div>
+
+  <h3 class="m"><span class="num">16</span>Ночной хребет</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">400 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ясно / облачно / лёд, ветер 16 уз, <b>−14°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">холод, темнота, камни</span></div>
+    <div class="tact">Температура −14°C, лёд растёт даже в облачности (2.5%/ход). Обогрев обязателен. Высота 3500+ м над горами. Радар видит нормально, но в турбулентности легко потерять высоту — держите запас 1000 м над рельефом. Если видите предупреждение «ВПЕРЕДИ ГОРЫ» — немедленно набор <kbd>3</kbd>.</div>
+  </div>
+
+  <h3 class="m"><span class="num">17</span>Два отказа</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">420 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">облачно / турбулентность, ветер 18 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">отказ Д1 на 6-м ходу, отказ Д2 на 20-м ходу</span></div>
+    <div class="tact">Сценарные отказы по таймеру. На 6-м ходу левый двигатель теряет 100% ресурса — DC-3 с одним двигателем летит, но тяга ограничена, расход ×1.2, рыскание ±2.2°/ход. Компенсируйте <kbd>7</kbd> каждые 2–3 хода. На 20-м ходу откажет правый — это конец. У вас 14 ходов между отказами — ищите запасной аэродром <span style="color:var(--ph-hi)">A</span> на радаре, садитесь, дозаправляйтесь, ремонтируйтесь, взлетайте.</div>
+    <div class="err">Cessna не пройдёт: один двигатель = конец полёта. Только DC-3 или Boeing 737.</div>
+    <div class="tip">Если не нашли запасной до 20-го хода — планируйте на равнину (85% шанса вынужденной посадки).</div>
+  </div>
+
+  <h3 class="m"><span class="num">18</span>Вершина</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">420 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ясно / турбулентность, ветер 20 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">стена рельефа 3000+ м на всю ширину</span></div>
+    <div class="tact">Хребет такой ширины, что обход займёт 100+ км. Единственный вариант — перелетать. DC-3 с потолком 7000 м проходит, но на пределе. Держите высоту 4500–5000 м, тяга крейсерская. В турбулентности высота гуляет ±160 м — учитывайте запас. Если видите, что рельеф поднимается до 3000 м, а вы на 4000 м — это рискованно, набирайте до 5000 м.</div>
+    <div class="err">Cessna с потолком 5500 м не пройдёт: выше 5500 м двигатели теряют тягу, высота падает. Только DC-3 или Boeing.</div>
+  </div>
+</section>
+
+<!-- ══════════ ГЛАВА 4 ══════════ -->
+<section id="ch4">
+  <h2 class="ch"><span class="n">04</span>ГЛАВА 4 · ОКЕАНСКИЙ МОСТ</h2>
+  <p class="dim">Борт: DC-3 или Boeing 737. Половина пути над водой — вынужденная посадка на воду = 15% шанса. Запасные аэродромы включены для дозаправки.</p>
+
+  <h3 class="m"><span class="num">19</span>Береговая линия</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">480 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно, ветер 14 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">половина пути над водой <span style="color:var(--cyan)">~</span></span></div>
+    <div class="tact">Первая океанская миссия. Вода на радаре <span style="color:var(--cyan)">~</span> — приводнение 15% шанса. Держите двигатели в хорошем состоянии, избегайте гроз. Запасные аэродромы <span style="color:var(--ph-hi)">A</span> на островах — используйте для дозаправки, если топливо ниже 40%.</div>
+    <div class="tip">Boeing 737 пролетит 480 км за 35 ходов вместо 130 на Cessna — меньше событий, больше безопасности.</div>
+  </div>
+
+  <h3 class="m"><span class="num">20</span>Над бездной</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">560 км</span></div>
+    <div class="row"><span class="k">Топливо</span><span class="v warn">старт с 80% бака</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v cyan">ясно / туман, ветер 16 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">открытая вода, неполный бак</span></div>
+    <div class="tact">Длинная дуга над водой, топливо не полное. Экономьте с первого хода: тяга <kbd>5</kbd> до крейсерской, высота 2400 м. Запасные аэродромы на островах — планируйте цепочку дозаправок каждые 200–250 км. Если видите <span style="color:var(--ph-hi)">A</span> на радаре и топливо ниже 50% — садитесь, не тяните.</div>
+  </div>
+
+  <h3 class="m"><span class="num">21</span>Тайфун</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">520 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v mag">дождь / турбулентность, ветер 34+ уз, грозность 1.0</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">штормовой ветер, максимум гроз</span></div>
+    <div class="tact">Ветер 34 уз — это 63 км/ч путевой скорости. Боковой снос огромный, компенсируйте <kbd>7</kbd> каждый ход. Грозность 1.0 — 5 очагов на маршруте, обходите все. В турбулентности высота гуляет ±160 м, над водой это опасно — держите 2000+ м. Если топливо позволяет, набирайте до 3000 м — там спокойнее.</div>
+    <div class="err">Не пытайтесь лететь прямо сквозь шторм — снесёт с маршрута, промахнётесь мимо полосы.</div>
+  </div>
+
+  <h3 class="m"><span class="num">22</span>Туманный океан</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">540 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v cyan">туман 3 / облачно 1, ветер 14 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">туман над водой, видимость 4 клетки</span></div>
+    <div class="tact">Туман над океаном — радар видит только 4 клетки (32 км). Ориентируйтесь по пеленгу маяка в строке «МАЯК». Снижайтесь до 1200 м — клетка станет 3 км, обзор сузится, но вы увидите ближайшие острова. Запасные аэродромы <span style="color:var(--ph-hi)">A</span> — ваши единственные точки спасения, ищите их по пеленгу.</div>
+    <div class="tip">В тумане легко прозевать остров. Слушайте предупреждение «Аэродром рядом» — оно появляется за 6 км.</div>
+  </div>
+
+  <h3 class="m"><span class="num">23</span>Ледяной шторм</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">560 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ледяной дождь / турбулентность, ветер 22 уз, <b>−12°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">переохлаждённый дождь в грозовых ячейках</span></div>
+    <div class="tact">Ледяной дождь плюс грозы — худшая комбинация. Обогрев включён постоянно, высота 3000+ м. Грозовые очаги <span style="color:var(--mag)">!</span> обходите, но в тумане их видно только за 4 клетки — реагируйте быстро. Если видите <span style="color:var(--mag)">!</span> впереди — немедленно разворот <kbd>9</kbd>.</div>
+  </div>
+
+  <h3 class="m"><span class="num">24</span>Маяк в океане</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">600 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">облачно / дождь / туман, ветер 20 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">полоса на крошечном острове</span></div>
+    <div class="tact">Аэропорт назначения на маленьком острове. Промах по курсу на 5° — и вокруг только вода. Держите курс точно на маяк <kbd>7</kbd> каждые 2–3 хода. За 10 ходов до цели снижайтесь до 1500 м, чтобы увидеть остров на радаре. Если видите <span style="color:var(--ph-hi)">A</span> — стандартный заход: 4 хода снижения, 1 выравнивание, касание.</div>
+    <div class="err">Если промахнётесь мимо острова — вокруг 600 км воды. Запасные аэродромы редкие, топливо кончится.</div>
+  </div>
+</section>
+
+<!-- ══════════ ГЛАВА 5 ══════════ -->
+<section id="ch5">
+  <h2 class="ch"><span class="n">05</span>ГЛАВА 5 · ЛЕГЕНДЫ НЕБА</h2>
+  <p class="dim">Борт: Boeing 737 (для марафонов) или SR-71 (для рекордов). Здесь всё сразу: горы, вода, лёд, грозы. Ошибки не прощаются.</p>
+
+  <h3 class="m"><span class="num">25</span>Полярный маршрут</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">700 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ледяной дождь / туман, ветер 18 уз, <b>−22°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">экстремальный холод, лёд 7%/ход</span></div>
+    <div class="tact">Температура −22°C — лёд растёт как на дрожжах. Обогрев включён с первого хода и не выключайте. Высота 3000+ м, но на такой высоте температура ещё ниже — ищите тёплый слой ниже 2000 м, если под вами не горы. Дозаправки на ледовых аэродромах редки — планируйте цепочку заранее.</div>
+    <div class="tip">Boeing 737 пролетит 700 км за 50 ходов, DC-3 за 150. Меньше ходов = меньше событий = больше шансов.</div>
+  </div>
+
+  <h3 class="m"><span class="num">26</span>Пустынный экспресс</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">680 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">ясно / турбулентность, ветер 16 уз, <b>+20°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">жара, термическая болтанка, пыль</span></div>
+    <div class="tact">Температура +20°C у земли — лёд не грозит. Но термическая болтанка над барханами бросает высоту ±160 м. Держите 1500+ м над пустыней. Пустыня <span style="color:var(--sand)">d</span> — мягкий грунт для вынужденной посадки (80% шанса), но пыль ест двигатели: если видите предупреждение о пыли, снизьте тягу.</div>
+    <div class="tip">Пустыня — лучшая площадка вне аэродрома. Если двигатели отказали — планируйте на барханы.</div>
+  </div>
+
+  <h3 class="m"><span class="num">27</span>Мегаполис ночью</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">640 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v warn">облачно / дождь, ветер 16 уз, <b>−12°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">ночной город, грозы, застройка 350 м</span></div>
+    <div class="tact">Ночной мегаполис — город <span style="color:var(--cyan)">c</span> на радаре, застройка 350 м. Держите высоту 1000+ м над городом. Грозы <span style="color:var(--mag)">!</span> в городе обходите — между небоскрёбами окна узкие. Обледенение при −12°C — обогрев включён. Коридоры узкие, решения быстрые — не затягивайте с разворотами.</div>
+  </div>
+
+  <h3 class="m"><span class="num">28</span>Идеальный шторм</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">760 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v mag">турбулентность / лёд / дождь / туман, ветер 30 уз, <b>−8°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">всё сразу: горы, вода, лёд, грозы</span></div>
+    <div class="tact">Маршрут, который в учебниках печатают красным. Горы 3000 м, вода, лёд 7%/ход, грозы. Обогрев включён, высота 3500+ м над горами, 2000+ м над водой. Грозы обходите, но в тумане их видно только за 4 клетки — реагируйте мгновенно. Дозаправки планируйте каждые 200 км.</div>
+    <div class="err">Не пытайтесь лететь прямо — только обходы и маневрирование. Топливо кончится быстро.</div>
+  </div>
+
+  <h3 class="m"><span class="num">29</span>Марафон</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">900 км</span></div>
+    <div class="row"><span class="k">Топливо</span><span class="v crit">старт с 70% бака</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v ok">ясно / облачно / турбулентность, ветер 14 уз</span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v warn">длинный маршрут, неполный бак</span></div>
+    <div class="tact">900 км с 70% топлива — без дозаправки не дотянете. Планируйте цепочку: запасной аэродром каждые 200–250 км. Экономьте с первого хода: тяга <kbd>5</kbd> до крейсерской, высота 2400 м. Boeing 737 пролетит 900 км за 65 ходов, DC-3 за 190 — разница колоссальная.</div>
+    <div class="tip">Если видите <span style="color:var(--ph-hi)">A</span> и топливо ниже 50% — садитесь немедленно. Не тяните до 30%.</div>
+  </div>
+
+  <h3 class="m"><span class="num">30</span>Последний рейс</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дистанция</span><span class="v">1000 км</span></div>
+    <div class="row"><span class="k">Погода</span><span class="v mag">турбулентность / лёд / дождь / туман, ветер 28 уз, <b>−10°C</b></span></div>
+    <div class="row"><span class="k">Угроза</span><span class="v crit">отказ на 10-м ходу, утечка на 30-м, гроза на 50-м</span></div>
+    <div class="tact">Тысяча километров сквозь всё, что небо умеет. Сценарные отказы: на 10-м ходу двигатель −45%, на 30-м утечка топлива (расход ×1.6 на 5 ходов), на 50-м грозовой очаг прямо по курсу. У вас 10 ходов до первого отказа — ищите запасной <span style="color:var(--ph-hi)">A</span>, садитесь, ремонтируйтесь. После утечки экономьте топливо, ищите ближайший аэродром. Грозу обходите.</div>
+    <div class="err">Это финал. Если не прошли — возвращайтесь к миссии 29 и тренируйтесь. Boeing 737 с полным баком и ремонтом на каждом аэродроме — единственный способ пройти.</div>
+    <div class="tip">Достижение «Легенда неба» — прохождение главы 5. Это финал кампании.</div>
+  </div>
+</section>
+
+<!-- ══════════ СВОБОДНЫЙ ПОЛЁТ ══════════ -->
+<section id="endless">
+  <h2 class="ch"><span class="n">∞</span>СВОБОДНЫЙ ПОЛЁТ · СТРАТЕГИЯ РЕКОРДА</h2>
+  <p>Свободный полёт — это не кампания, а марафон на выживание. Победы нет, есть рекорд дальности. Маршрут продлевается бесконечно, маяки генерируются по мере прохождения. Запасные аэродромы <span style="color:var(--ph-hi)">A</span> включены для дозаправки и ремонта. Воздушные танкеры (событие) дают +25% топлива.</p>
+
+  <h3 class="m">Оптимальный борт</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Boeing 737</span><span class="v"><b>лучший выбор.</b> Крейсерская 840 км/ч, потолок 12000 м, два двигателя. Пролетает 1000 км за 70 ходов — меньше событий, больше безопасности.</span></div>
+    <div class="row"><span class="k">DC-3</span><span class="v">второй выбор. Крейсерская 280 км/ч, потолок 7000 м, два двигателя. Медленнее, но надёжный. Пролетает 1000 км за 215 ходов — больше событий, но больше времени на реакцию.</span></div>
+    <div class="row"><span class="k">SR-71</span><span class="v">для рекордов. Крейсерская 1600 км/ч, потолок 26000 м. Пролетает 1000 км за 38 ходов — минимум событий. Но хрупкий (урон ×1.35) и жжёт топливо 150 кг/ход. Только для опытных.</span></div>
+    <div class="row"><span class="k">Cessna 172</span><span class="v warn">не рекомендуется. Один двигатель = конец полёта. Потолок 5500 м — не перелететь горы. Рекорд 300–400 км максимум.</span></div>
+  </div>
+
+  <h3 class="m">Стратегия дозаправок</h3>
+  <div class="mission">
+    <div class="tact">Планируйте цепочку: запасной аэродром каждые 200–250 км. Если видите <span style="color:var(--ph-hi)">A</span> на радаре и топливо ниже 50% — садитесь. После дозаправки: топливо 100%, ресурс двигателей +18%, лёд/пожар/утечка сброшены. Высота после взлёта 600 м — немедленно набор <kbd>3</kbd>, если рядом горы.</div>
+    <div class="tip">Не пропускайте аэродромы. Топливо ниже 30% — риск не дотянуть до следующего. Ниже 10% — паника.</div>
+  </div>
+
+  <h3 class="m">Оптимальный режим</h3>
+  <div class="mission">
+    <div class="tact">Тяга <kbd>5</kbd> до крейсерской скорости (Boeing: 840 км/ч, DC-3: 280 км/ч). Высота 2400–3000 м — достаточно для безопасности, но расход ниже, чем на 5000 м. Обогрев только при необходимости (лёд выше 25%). В турбулентности держите запас 1000 м над рельефом. Грозы <span style="color:var(--mag)">!</span> обходите разворотом <kbd>9</kbd> на ±45°.</div>
+    <div class="err">Не разгоняйтесь выше крейсерской — квадратичный рост расхода. Не набирайте выше потолка борта — урон двигателям.</div>
+  </div>
+
+  <h3 class="m">Типичные ошибки</h3>
+  <div class="mission">
+    <div class="err">Пропуск аэродрома «потому что топливо ещё есть». Топливо кончается внезапно — не дотянете до следующего.</div>
+    <div class="err">Полёт сквозь грозу. Урон двигателям накапливается, и к 500 км борт развалится.</div>
+    <div class="err">Игнорирование обледенения. При 85%+ льда двигатели теряют 1.5% за ход — к 300 км ресурс упадёт до 50%.</div>
+    <div class="err">Снижение над горами. Высота 3000 м — снижение до 2500 м = смерть. Держите запас 1000 м.</div>
+    <div class="tip">Рекорд 1000+ км — достижение «Дальняк». 2000+ км — это уже мастерство. 5000+ км — легенда.</div>
+  </div>
+
+  <h3 class="m">Достижения в свободном полёте</h3>
+  <div class="mission">
+    <div class="row"><span class="k">Дальняк</span><span class="v gold">800+ км за один полёт</span></div>
+    <div class="row"><span class="k">Марафонец</span><span class="v gold">120+ ходов в свободном полёте</span></div>
+    <div class="row"><span class="k">Кругосветка</span><span class="v gold">налёт 10 000 км суммарно (все режимы)</span></div>
+  </div>
+</section>
+
+<!-- ══════════ БОРТА ══════════ -->
+<section id="fleet">
+  <h2 class="ch"><span class="n">⚙</span>КАКОЙ БОРТ ДЛЯ КАКОЙ ЗАДАЧИ</h2>
+  <table>
+    <thead>
+      <tr><th>Борт</th><th>Главы</th><th>Почему</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="k">Ан-2 / Cessna 172</td>
+        <td class="num">1–2</td>
+        <td>Малые скорости, широкое посадочное окно, снижение 400–450 м/ход. Прощают ошибки.</td>
+      </tr>
+      <tr>
+        <td class="k">DC-3 «Дуглас»</td>
+        <td class="num">3–4</td>
+        <td>Потолок 7000 м перекрывает горы 3000 м, два двигателя переживают сценарные отказы. Крейсерская 280 км/ч — медленный, но надёжный.</td>
+      </tr>
+      <tr>
+        <td class="k">Boeing 737</td>
+        <td class="num">4–5</td>
+        <td>Крейсерская 840 км/ч, потолок 12000 м. Пролетает 1000 км за 70 ходов — меньше событий. Но снижение 800 м/ход требует выравнивания перед посадкой.</td>
+      </tr>
+      <tr>
+        <td class="k">SR-71</td>
+        <td class="num">рекорды</td>
+        <td>Крейсерская 1600 км/ч, потолок 26000 м. Для свободного полёта и достижений. Хрупкий (урон ×1.35), жжёт топливо 150 кг/ход.</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note tip">
+    <b>Быстрый борт — это не только скорость, но и меньше ходов под огнём событий.</b> При 15% шанса события за ход, 40-ходовый перелёт даёт ~6 происшествий, а 120-ходовый — ~18. Иногда реактивный борт безопаснее поршневого.
+  </div>
+</section>
+
+<!-- ══════════ ПОСАДКА ══════════ -->
+<section id="land">
+  <h2 class="ch"><span class="n">⬇</span>ПАМЯТКА ПО ПОСАДКЕ</h2>
+  <p>Посадка на аэродром гарантирована, если одновременно выполнены три условия:</p>
+  <table>
+    <thead>
+      <tr><th>Параметр</th><th>Условие</th><th>Как проверить</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="k">Высота</td>
+        <td class="num">≤ 300 м</td>
+        <td>Строка «ВЫСОТА» в HUD</td>
+      </tr>
+      <tr>
+        <td class="k">Скорость</td>
+        <td class="num">окно: сваливание+5 … Vпос</td>
+        <td>Строка «СКОРОСТЬ», строка «ПОСАДКА [6]»</td>
+      </tr>
+      <tr>
+        <td class="k">Вариометр</td>
+        <td class="num">≥ −700 м/мин</td>
+        <td>Строка «VS» в HUD, строка «ПОСАДКА [6]»</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note danger">
+    <b>Проверяется вариометр последнего хода, а не мгновенное действие.</b> Если вы только что жали <kbd>2</kbd> на Boeing 737, ваш VS = −800 и условие провалено. Перед касанием обязательно сделайте ход <kbd>1</kbd> «СТАБ» — это выравнивание.
+  </div>
+  <h3 class="m">Профиль правильного захода</h3>
+<pre class="box">высота, м
+ 2400 ┤■■■■■■■╗
+      │       ║ [2] снижение
+ 1600 ┤       ║
+      │       ╚■╗
+  800 ┤         ║ [2] снижение
+      │         ╚■╗
+  300 ┤           ║ [2] последнее снижение  ← VS = −800, садиться НЕЛЬЗЯ
+  150 ┤           ╚■╗
+      │             ║ [1] ВЫРАВНИВАНИЕ       ← VS = 0, все три ✓
+    0 ┤             ╚═[6]═▔▔▔[A]▔▔▔  касание
+      └──────────────────────────────────────→ ходы</pre>
+  <h3 class="m">Шпаргалка по грунтам (вне аэродрома)</h3>
+  <table>
+    <thead>
+      <tr><th>Грунт</th><th class="num">Шанс</th><th>Высота рельефа</th><th>Комментарий</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="k">Равнина</td><td class="num ok">85%</td><td class="num">40 м</td><td>Лучшая площадка</td></tr>
+      <tr><td class="k">Пустыня</td><td class="num ok">80%</td><td class="num">60 м</td><td>Мягкий грунт</td></tr>
+      <tr><td class="k">Лес</td><td class="num">60%</td><td class="num">150 м</td><td>Приемлемо</td></tr>
+      <tr><td class="k">Холмы</td><td class="num warn">40%</td><td class="num">800 м</td><td>Рискованно</td></tr>
+      <tr><td class="k">Город</td><td class="num warn">30%</td><td class="num">350 м</td><td>Застройка</td></tr>
+      <tr><td class="k">Вода</td><td class="num crit">15%</td><td class="num">0 м</td><td>Приводнение</td></tr>
+      <tr><td class="k">Горы</td><td class="num crit">5%</td><td class="num">3000 м</td><td>Почти безнадёжно</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <b>Успешная посадка вне аэродрома — исход «ВЫНУЖДЕННАЯ»:</b> экипаж жив, борт повреждён (−10…30% ресурса), полёт завершён с частичными очками. Это не поражение, а спасение.
+  </div>
+</section>
+
+<footer>
+  <span>ПИЛОТ-OS v2.4 · ГАЙД ПО МИССИЯМ · РП-МИС-2.0</span>
+  <span>30 МИССИЙ · СВОБОДНЫЙ ПОЛЁТ · 5 БОРТОВ</span>
+</footer>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const PREFK="pilotGuideMission.prefs";
+let PREF={theme:"green",crt:true};
+try{const raw=localStorage.getItem(PREFK);if(raw)PREF=Object.assign(PREF,JSON.parse(raw));}catch(e){}
+if(!["green","amber","ice"].includes(PREF.theme))PREF.theme="green";
+function savePref(){try{localStorage.setItem(PREFK,JSON.stringify(PREF));}catch(e){}}
+function applyPref(){
+  document.body.dataset.theme=PREF.theme;
+  document.body.classList.toggle("crt",!!PREF.crt);
+  $("bTheme").textContent="◐ "+{green:"ЗЕЛЁНЫЙ",amber:"ЯНТАРЬ",ice:"ЛЁД"}[PREF.theme];
+  $("bCrt").classList.toggle("off",!PREF.crt);
+}
+applyPref();
+$("bTheme").addEventListener("click",()=>{PREF.theme=PREF.theme==="green"?"amber":PREF.theme==="amber"?"ice":"green";applyPref();savePref();});
+$("bCrt").addEventListener("click",()=>{PREF.crt=!PREF.crt;applyPref();savePref();});
+$("bPrint").addEventListener("click",()=>window.print());
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener("click",e=>{
+    const id=a.getAttribute("href").slice(1);const el=$(id);
+    if(el){e.preventDefault();el.scrollIntoView({behavior:"smooth",block:"start"});}
+  });
+});
+</script>
+</body>
+</html>
