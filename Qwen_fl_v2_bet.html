@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#030906">
+<title>ПИЛОТ v2 — бортовой терминал</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#030906; --bg1:#08150d; --panel:rgba(10,28,17,.72); --panel2:rgba(6,17,10,.92);
+  --ph:#39ff7a; --ph-hi:#c9ffdd; --ph-dim:#1f8a4c; --ph-faint:#0e3d23; --glow:rgba(57,255,122,.42);
+  --dim:#5f9c7c; --white:#eafff2;
+  --amber:#ffb347; --amber-hi:#ffd9a0; --red:#ff5252; --red-hi:#ffb0b0;
+  --cyan:#3fd9ff; --gold:#ffd75e; --mag:#ff5fd2; --blue:#8fb0ff; --sand:#e0b872;
+}
+body[data-theme="amber"]{
+  --bg0:#0b0702; --bg1:#171006; --panel:rgba(30,21,7,.72); --panel2:rgba(18,12,4,.92);
+  --ph:#ffb000; --ph-hi:#ffe9bd; --ph-dim:#9c7420; --ph-faint:#40300c; --glow:rgba(255,176,0,.4);
+  --dim:#a08a54; --white:#fff3dc;
+}
+body[data-theme="ice"]{
+  --bg0:#02080c; --bg1:#07141d; --panel:rgba(8,24,34,.72); --panel2:rgba(4,14,20,.92);
+  --ph:#45e0ff; --ph-hi:#dcf9ff; --ph-dim:#1f86a3; --ph-faint:#0c3542; --glow:rgba(69,224,255,.4);
+  --dim:#5f93a6; --white:#eafaff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  height:100vh;height:100dvh;
+  background:radial-gradient(1300px 900px at 50% -12%, var(--bg1), var(--bg0) 62%) fixed;
+  color:var(--ph);
+  font-family:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  font-size:14px; line-height:1.45; overflow:hidden;
+}
+#bgGlow{position:fixed;inset:-20%;pointer-events:none;z-index:0;opacity:.5;
+  background:
+    radial-gradient(600px 420px at 18% 22%, var(--glow), transparent 70%),
+    radial-gradient(700px 500px at 84% 78%, rgba(255,95,210,.10), transparent 70%),
+    radial-gradient(500px 380px at 70% 15%, rgba(63,217,255,.08), transparent 70%);
+  animation:drift 26s ease-in-out infinite alternate; filter:blur(6px);
+}
+@keyframes drift{0%{transform:translate(-2%,-1%) scale(1)}50%{transform:translate(2%,2%) scale(1.05)}100%{transform:translate(-1%,1%) scale(1.02)}}
+#grain{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");}
+#scan{position:fixed;inset:0;z-index:41;pointer-events:none;display:none;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);}
+body.crt #scan{display:block;animation:flick 4.2s steps(60) infinite}
+@keyframes flick{0%,100%{opacity:.85}8%{opacity:.72}9%{opacity:.9}34%{opacity:.8}35%{opacity:.95}60%{opacity:.78}61%{opacity:.88}}
+#vig{position:fixed;inset:0;z-index:42;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.5) 100%);}
+#flash{position:fixed;inset:0;z-index:43;pointer-events:none;opacity:0}
+#flash.fr{background:radial-gradient(circle,rgba(255,60,60,.32),rgba(255,0,0,.14));animation:fl .34s ease-out}
+#flash.fg{background:radial-gradient(circle,rgba(60,255,140,.25),rgba(0,255,120,.1));animation:fl .4s ease-out}
+#flash.fgold{background:radial-gradient(circle,rgba(255,215,94,.28),rgba(255,190,0,.1));animation:fl .45s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;
+  border-radius:14px;overflow:hidden;box-shadow:inset 0 0 90px rgba(0,0,0,.55), inset 0 0 8px var(--ph-faint);}
+#app.shake{animation:shk .32s linear}
+@keyframes shk{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+#top{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:10px;padding:0 12px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border-bottom:1px solid var(--ph-faint);}
+#top .logo{font-weight:700;color:var(--ph-hi);text-shadow:0 0 8px var(--glow);white-space:nowrap}
+#top .logo .pl{display:inline-block;transition:transform .4s}
+#top .logo:hover .pl{transform:translateX(4px) rotate(-8deg)}
+#top .ver{color:var(--dim);font-size:11px}
+#badge{color:var(--gold);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;text-shadow:0 0 6px rgba(255,215,94,.3)}
+#saveInd{color:var(--dim);font-size:10px;opacity:0;transition:opacity .3s;white-space:nowrap}
+#saveInd.on{opacity:1}
+.tbtn{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent);border:1px solid var(--ph-dim);
+  color:var(--ph);font:inherit;font-size:11.5px;padding:4px 9px;cursor:pointer;border-radius:4px;white-space:nowrap;
+  text-shadow:0 0 6px var(--glow);transition:all .15s}
+.tbtn:hover{border-color:var(--ph);box-shadow:0 0 10px var(--glow);transform:translateY(-1px)}
+.tbtn:active{transform:translateY(1px)}
+.tbtn.off{color:var(--dim);border-color:var(--ph-faint);text-shadow:none}
+#term{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 16px 8px;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--ph-dim) var(--bg0);}
+#term::-webkit-scrollbar{width:10px}
+#term::-webkit-scrollbar-track{background:var(--bg0);border-left:1px solid var(--ph-faint)}
+#term::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--ph-dim),var(--ph-faint));border:2px solid var(--bg0);border-radius:5px}
+#term::-webkit-scrollbar-thumb:hover{background:var(--ph-dim)}
+#out{max-width:1060px;margin:0 auto}
+.blk{margin:0 0 10px;animation:bin .18s ease-out both;text-shadow:0 0 6px var(--glow)}
+@keyframes bin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+pre{font:inherit;white-space:pre;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--ph-dim) transparent}
+pre::-webkit-scrollbar{height:6px}
+pre::-webkit-scrollbar-thumb{background:var(--ph-faint);border-radius:3px}
+pre::-webkit-scrollbar-thumb:hover{background:var(--ph-dim)}
+.wrap{white-space:pre-wrap;word-break:break-word}
+.dim{color:var(--dim);text-shadow:none}
+.hi{color:var(--ph-hi);font-weight:700}
+.ok{color:var(--ph)}
+.warn{color:var(--amber);text-shadow:0 0 6px rgba(255,179,71,.35)}
+.crit{color:var(--red);text-shadow:0 0 7px rgba(255,82,82,.45);font-weight:700}
+.info{color:var(--cyan);text-shadow:0 0 6px rgba(63,217,255,.3)}
+.gold{color:var(--gold);text-shadow:0 0 7px rgba(255,215,94,.35)}
+.mag{color:var(--mag);text-shadow:0 0 7px rgba(255,95,210,.35)}
+.blue{color:var(--blue)}
+.sand{color:var(--sand)}
+.wht{color:var(--white)}
+.evt{padding:1px 0 1px 2px}
+.evt.crit{animation:bin .18s ease-out both, pulse 1s ease-in-out 2}
+@keyframes pulse{50%{opacity:.55}}
+.frame{background:var(--panel);border:1px solid var(--ph-faint);border-left:3px solid var(--ph-dim);
+  border-radius:6px;padding:9px 12px;margin:0 0 12px;box-shadow:0 0 22px rgba(0,0,0,.35), inset 0 0 30px rgba(0,0,0,.25)}
+.fhead{color:var(--ph-hi);font-weight:700;margin-bottom:6px;letter-spacing:.5px}
+.fbody{display:flex;gap:22px;flex-wrap:wrap}
+.fbody pre{flex:0 1 auto;min-width:0;max-width:100%}
+.flegend{color:var(--dim);font-size:11.5px;margin-top:6px;text-shadow:none}
+.alerts{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{border:1px solid currentColor;border-radius:3px;padding:0 6px;font-size:11px;font-weight:700}
+.tag.crit{animation:pulse 1.1s infinite}
+/* ── постоянная приборная строка ── */
+#strip{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 13px;padding:6px 14px;
+  background:linear-gradient(180deg,rgba(0,0,0,.4),var(--panel2));border-top:1px solid var(--ph-faint);font-size:11.5px}
+#strip.hide{display:none}
+.si{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.si i{font-style:normal;color:var(--dim);font-size:9.5px;letter-spacing:.8px}
+.si b{color:var(--ph-hi);font-weight:700;text-shadow:0 0 7px var(--glow)}
+.si b.ok{color:var(--ph)}
+.si b.warn{color:var(--amber);text-shadow:0 0 7px rgba(255,179,71,.4)}
+.si b.crit{color:var(--red);text-shadow:0 0 7px rgba(255,82,82,.45)}
+.si b.gold{color:var(--gold);text-shadow:0 0 7px rgba(255,215,94,.35)}
+.st-tags{display:inline-flex;gap:5px;flex-wrap:wrap}
+#strip .tag{font-size:9.5px;padding:0 5px}
+.m-p{color:var(--ph-dim)} .m-h{color:var(--sand)} .m-m{color:var(--red)}
+.m-f{color:#3fae62} .m-w{color:var(--cyan)} .m-c{color:var(--blue)} .m-d{color:var(--sand)}
+.m-a{color:var(--ph-hi);font-weight:700;text-shadow:0 0 8px var(--glow)}
+.m-s{color:var(--mag);font-weight:700;text-shadow:0 0 8px rgba(255,95,210,.5)}
+.m-plane{color:var(--white);font-weight:700;text-shadow:0 0 10px var(--glow),0 0 18px var(--glow)}
+.m-wp{color:var(--gold);font-weight:700}
+.m-fog{color:var(--ph-faint)} .m-b{color:var(--ph-dim)}
+.banner{font-weight:700;font-size:1.05em;letter-spacing:1px}
+.small{font-size:12px}
+.boot{color:var(--dim);text-shadow:none;font-size:12.5px}
+#keys{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:7px 12px;max-height:30vh;overflow-y:auto;
+  background:linear-gradient(0deg,var(--panel2),transparent);border-top:1px solid var(--ph-faint);
+  scrollbar-width:thin;scrollbar-color:var(--ph-dim) var(--bg0);}
+#keys::-webkit-scrollbar{width:8px}
+#keys::-webkit-scrollbar-track{background:var(--bg0)}
+#keys::-webkit-scrollbar-thumb{background:var(--ph-faint);border-radius:4px}
+#keys::-webkit-scrollbar-thumb:hover{background:var(--ph-dim)}
+.key{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));border:1px solid var(--ph-dim);
+  color:var(--ph);font:inherit;font-size:12px;padding:6px 10px;border-radius:5px;cursor:pointer;
+  text-shadow:0 0 6px var(--glow);transition:all .12s;flex:0 1 auto}
+.key b{color:var(--ph-hi);margin-right:6px}
+.key:hover{border-color:var(--ph);box-shadow:0 0 12px var(--glow);transform:translateY(-1px)}
+.key:active{transform:translateY(1px);background:var(--ph-faint)}
+.key.dis{opacity:.4;pointer-events:none}
+.key.hot{border-color:var(--gold);color:var(--gold)}
+.key.hot b{color:var(--gold)}
+#inp{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:9px 14px calc(9px + env(safe-area-inset-bottom));
+  background:var(--panel2);border-top:1px solid var(--ph-faint)}
+#inp .pr{color:var(--ph-hi);font-weight:700;text-shadow:0 0 8px var(--glow);white-space:nowrap}
+#cmd{flex:1;background:transparent;border:none;outline:none;color:var(--ph-hi);font:inherit;caret-color:var(--ph);
+  text-shadow:0 0 6px var(--glow);min-width:40px}
+#cmd::placeholder{color:var(--ph-faint);text-shadow:none}
+#hint{color:var(--dim);font-size:10.5px;white-space:nowrap;text-shadow:none}
+@media (max-width:760px){
+  body{font-size:12.5px}
+  #top{gap:6px;padding:0 8px}
+  #top .ver,#saveInd{display:none}
+  .tbtn{padding:4px 6px;font-size:10.5px}
+  #badge{font-size:10px}
+  #term{padding:10px 9px 6px}
+  .fbody{gap:10px}
+  .fbody pre{font-size:12px}
+  .key{flex:1 1 22%;font-size:11px;padding:7px 5px;text-align:center}
+  .key b{margin-right:4px}
+  #hint{display:none}
+  .frame{padding:7px 8px}
+  #strip{font-size:10.5px;gap:3px 10px;padding:5px 10px}
+  #keys{max-height:26vh}
+}
+@media (max-width:480px){
+  #badge{display:none}
+  #top .logo{font-size:12px}
+  .tbtn{padding:3px 5px;font-size:10px}
+  #top{gap:4px}
+  .fbody pre{font-size:11px;line-height:1.34}
+  .key{font-size:10.5px}
+  .flegend{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,#bgGlow,body.crt #scan{animation:none!important}
+}
+</style>
+</head>
+<body class="crt" data-theme="green">
+<div id="bgGlow"></div>
+<div id="app">
+  <header id="top">
+    <span class="logo"><span class="pl">✈</span> ПИЛОТ-OS</span><span class="ver">v2.5</span>
+    <span id="badge"></span>
+    <span id="saveInd">ЗАПИСЬ ✓</span>
+    <button class="tbtn" id="bSound" type="button">🔊 ЗВУК</button>
+    <button class="tbtn" id="bCrt" type="button">📺 CRT</button>
+    <button class="tbtn" id="bTheme" type="button">◐ ТЕМА</button>
+    <button class="tbtn" id="bHome" type="button">⌂ МЕНЮ</button>
+  </header>
+  <main id="term"><div id="out"></div></main>
+  <div id="strip" class="hide"></div>
+  <div id="keys"></div>
+  <footer id="inp">
+    <span class="pr">PILOT▸</span>
+    <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="команда или цифра…">
+    <span id="hint"></span>
+  </footer>
+</div>
+<div id="grain"></div><div id="scan"></div><div id="vig"></div><div id="flash"></div>
+<noscript><div style="padding:20px;color:#39ff7a">Для игры необходим JavaScript.</div></noscript>
+<script>
+"use strict";
+/* ═══════════════ УТИЛИТЫ ═══════════════ */
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function rad(d){return d*Math.PI/180;}
+function norm360(h){return ((h%360)+360)%360;}
+function bearing(dx,dy){return norm360(Math.atan2(dx,dy)*180/Math.PI);}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function fmt(n){n=Math.round(n);const s=n<0?"-":"";n=Math.abs(n);let out="";while(n>=1000){out=" "+String(n%1000).padStart(3,"0")+out;n=Math.floor(n/1000);}return s+n+out;}
+function padS(s,n){return String(s).padStart(n," ");}
+function padE(s,n){return String(s).padEnd(n," ");}
+function sgn(n){return (n>=0?"+":"−")+Math.abs(Math.round(n));}
+function h2(x,y,s){let h=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,974634))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function rnd(f){f.rngState=(f.rngState+0x6D2B79F5)>>>0;let t=f.rngState;let r=Math.imul(t^(t>>>15),t|1);r=(r+Math.imul(r^(r>>>7),r|61))^r;return ((r^(r>>>14))>>>0)/4294967296;}
+function mulberry(seed){let t=seed>>>0;return function(){t=(t+0x6D2B79F5)>>>0;let r=Math.imul(t^(t>>>15),t|1);r=(r+Math.imul(r^(r>>>7),r|61))^r;return ((r^(r>>>14))>>>0)/4294967296;};}
+function seedForDate(s){let h=2166136261;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),16777619);}return h>>>0;}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function W(){return Array.prototype.slice.call(arguments);}
+function S(cls,txt){return '<span class="'+cls+'">'+txt+"</span>";}
+function bar(pct,w){w=w||10;const n=clamp(Math.round(pct*w),0,w);return "▓".repeat(n)+"░".repeat(w-n);}
+function box(lines){if(!lines||!lines.length)lines=[""];const w=Math.max.apply(null,lines.map(l=>l.length));const top="╔"+"═".repeat(w+2)+"╗",bot="╚"+"═".repeat(w+2)+"╝";return [top].concat(lines.map(l=>"║ "+padE(l,w)+" ║")).concat([bot]).join("\n");}
+function pickW(r,items){let tot=0;for(const it of items)tot+=it.w;let acc=r*tot;for(const it of items){acc-=it.w;if(acc<=0)return it;}return items[items.length-1];}
+/* ═══════════════ ЗВУК ═══════════════ */
+const AU={ctx:null,master:null,hum:null,humG:null,
+ensure(){try{if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=META.settings.sound?META.settings.vol:0;this.master.connect(this.ctx.destination);}if(this.ctx.state==="suspended")this.ctx.resume();}catch(e){}},
+vol(){if(this.master)this.master.gain.setTargetAtTime(META.settings.sound?META.settings.vol:0,this.ctx.currentTime,0.03);},
+beep(fr,dur,type,vol,when){if(!this.ctx)return;try{const t=this.ctx.currentTime+(when||0);const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type||"square";o.frequency.value=fr;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.06,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+0.05);}catch(e){}},
+tick(){this.beep(1300,0.03,"square",0.035);},
+okS(){this.beep(660,0.07,"sine",0.06);this.beep(880,0.09,"sine",0.06,0.07);},
+warnS(){this.beep(330,0.09,"square",0.055);this.beep(330,0.09,"square",0.055,0.13);},
+alarm(){for(let i=0;i<3;i++)this.beep(i%2?200:260,0.12,"sawtooth",0.07,i*0.14);},
+gold(){this.beep(1046,0.1,"sine",0.06);this.beep(1318,0.14,"sine",0.06,0.09);},
+fanfare(){const ns=[523,659,784,1046];ns.forEach((n,i)=>this.beep(n,0.16,"triangle",0.07,i*0.1));},
+boom(){if(!this.ctx)return;try{const t=this.ctx.currentTime;const len=this.ctx.sampleRate*0.7;const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);const src=this.ctx.createBufferSource();src.buffer=buf;const fl=this.ctx.createBiquadFilter();fl.type="lowpass";fl.frequency.setValueAtTime(900,t);fl.frequency.exponentialRampToValueAtTime(80,t+0.6);const g=this.ctx.createGain();g.gain.setValueAtTime(0.28,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.7);src.connect(fl);fl.connect(g);g.connect(this.master);src.start(t);this.beep(55,0.6,"sine",0.16);}catch(e){}},
+humStart(){if(!this.ctx||this.hum)return;try{const o1=this.ctx.createOscillator(),o2=this.ctx.createOscillator(),fl=this.ctx.createBiquadFilter(),g=this.ctx.createGain();o1.type="sawtooth";o1.frequency.value=46;o2.type="sawtooth";o2.frequency.value=92.5;fl.type="lowpass";fl.frequency.value=170;g.gain.value=0.014;o1.connect(fl);o2.connect(fl);fl.connect(g);g.connect(this.master);o1.start();o2.start();this.hum=[o1,o2];this.humG=g;}catch(e){}},
+humStop(){if(this.hum){try{this.hum.forEach(o=>o.stop());}catch(e){}this.hum=null;this.humG=null;}},
+humLevel(x){if(this.humG)try{this.humG.gain.setTargetAtTime(0.008+0.012*clamp(x,0,1.4),this.ctx.currentTime,0.2);}catch(e){}}
+};
+/* ═══════════════ ДАННЫЕ ═══════════════ */
+const TERR={
+  plain:{ch:".",cls:"m-p",name:"равнина",elev:40,p:.85},
+  hills:{ch:"h",cls:"m-h",name:"холмы",elev:800,p:.4},
+  mount:{ch:"M",cls:"m-m",name:"горы",elev:3000,p:.05},
+  forest:{ch:"f",cls:"m-f",name:"лес",elev:150,p:.6},
+  water:{ch:"~",cls:"m-w",name:"вода",elev:0,p:.15},
+  city:{ch:"c",cls:"m-c",name:"город",elev:350,p:.3},
+  desert:{ch:"d",cls:"m-d",name:"пустыня",elev:60,p:.8},
+  A:{ch:"A",cls:"m-a",name:"аэродром",elev:20,p:1}
+};
+const WX={
+  clear:{name:"ясно",cls:"ok"},cloudy:{name:"облачно",cls:"dim"},fog:{name:"туман",cls:"info"},
+  rain:{name:"дождь",cls:"info"},turb:{name:"турбулентность",cls:"warn"},
+  ice:{name:"ледяной дождь",cls:"warn"},storm:{name:"ГРОЗА",cls:"crit"}
+};
+const PLANES={
+  an2:{name:"Ан-2 «Кукурузник»",cls:"лёгкий биплан",cruise:180,stall:85,vmax:260,landMax:190,climb:350,desc:400,ceiling:4500,fuelCap:1200,burn:8,engines:1,reliab:.8,price:0,desc:"Тихоходный, но живучий. Прощает ошибки, садится почти везде."},
+  c172:{name:"Cessna 172 «Ходок»",cls:"учебный",cruise:220,stall:110,vmax:300,landMax:230,climb:420,desc:450,ceiling:5500,fuelCap:1000,burn:7,engines:1,reliab:.9,price:0,desc:"Надёжная рабочая лошадка аэроклуба. С неё начинают все."},
+  dc3:{name:"DC-3 «Дуглас»",cls:"поршневой транспорт",cruise:280,stall:140,vmax:400,landMax:260,climb:450,desc:500,ceiling:7000,fuelCap:2600,burn:16,engines:2,reliab:.85,price:1500,desc:"Два двигателя, толстая шкура, характер ветерана."},
+  b737:{name:"Boeing 737 «Магистраль»",cls:"реактивный лайнер",cruise:840,stall:240,vmax:950,landMax:320,climb:700,desc:800,ceiling:12000,fuelCap:9000,burn:88,engines:2,reliab:1,price:4000,desc:"Быстрый и тяжёлый. Энергию гасить заранее — снижение 800 м/ход."},
+  sr71:{name:"SR-71 «Чёрный дрозд»",cls:"стратосферный разведчик",cruise:1600,stall:320,vmax:2200,landMax:420,climb:1200,desc:900,ceiling:26000,fuelCap:12000,burn:150,engines:2,reliab:1.35,price:9000,desc:"Легенда. Хрупкий, горячий, безумно быстрый. Только для асов."}
+};
+const PLANE_IDS=["an2","c172","dc3","b737","sr71"];
+const MODS=[
+  {id:"realism",name:"РЕАЛИЗМ+",desc:"Расход топлива ×1.35",mult:1.25,req:0},
+  {id:"stormfront",name:"ШТОРМОВОЙ ФРОНТ",desc:"+3 грозовых очага на маршруте",mult:1.3,req:0},
+  {id:"fogwar",name:"ТУМАН ВОЙНЫ",desc:"Радар видит не дальше 5 клеток",mult:1.2,req:0},
+  {id:"night",name:"НОЧНОЙ РЕЙС",desc:"Видимость 6 кл, холоднее на 7°C",mult:1.15,req:0},
+  {id:"turbplus",name:"ТУРБУЛЕНТНОСТЬ+",desc:"Болтанка сильнее на 30%",mult:1.25,req:0},
+  {id:"vintage",name:"ВЕТХИЙ БОРТ",desc:"Двигатели стартуют с 72%, события ×1.5",mult:1.35,req:1},
+  {id:"econom",name:"ЭКОНОМ-РЕЖИМ",desc:"Запас топлива −40%",mult:1.3,req:1},
+  {id:"headwind",name:"ВСТРЕЧНЫЙ ПОТОК",desc:"Ветер почти всегда в нос",mult:1.2,req:2},
+  {id:"icehell",name:"ЛЕДЯНОЙ АД",desc:"Обледенение ×2.5",mult:1.35,req:2},
+  {id:"heavy",name:"ТЯЖЁЛЫЙ ГРУЗ",desc:"Скорость −10%, расход +15%, оплата ×1.5",mult:1.2,req:2},
+  {id:"iron",name:"ЖЕЛЕЗНЫЙ ПИЛОТ",desc:"Без сохранений. Прервал = разбился",mult:1.5,req:3},
+  {id:"hardcore",name:"ХАРДКОР",desc:"Расход +10%, события +20%, посадка сложнее",mult:1.6,req:4}
+];
+const DIFF={
+  cadet:{name:"СТАЖЁР",dmg:.6,evt:.7,burn:.85,score:.8},
+  pilot:{name:"ПИЛОТ",dmg:1,evt:1,burn:1,score:1},
+  ace:{name:"АС",dmg:1.25,evt:1.3,burn:1.05,score:1.35}
+};
+const RANKS=[
+  {xp:0,name:"КУРСАНТ"},{xp:400,name:"ВТОРОЙ ПИЛОТ"},{xp:1200,name:"ПИЛОТ"},
+  {xp:2800,name:"СТАРШИЙ ПИЛОТ"},{xp:6000,name:"КОМАНДОР ВС"},{xp:12000,name:"ИНСТРУКТОР"},{xp:25000,name:"ЛЕГЕНДА НЕБА"}
+];
+function rankOf(xp){let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i].xp)r=i;return r;}
+function modMult(mods){let m=1;for(const id of mods){const d=MODS.find(x=>x.id===id);if(d)m*=d.mult;}return m;}
+const CHAPTERS=["УЧЁБНАЯ ЭСКАДРИЛЬЯ","РЕГИОНАЛЬНЫЕ ЛИНИИ","ГОРНЫЙ ХРЕБЕТ","ОКЕАНСКИЙ МОСТ","ЛЕГЕНДЫ НЕБА"];
+const MISSIONS=[
+ {id:1,ch:1,name:"Первый круг",km:120,type:"survive",turns:20,brief:"Учебный круг над аэродромом. Продержитесь 20 ходов и держите приборы в зелёной зоне. Инструктор смотрит.",profile:{weights:W(["clear",1]),windBase:4,storminess:0}},
+ {id:2,ch:1,name:"Полоса препятствий",km:140,brief:"Простой перегон через холмы. Смотрите на радар: холмы (h) требуют высоты не ниже 800 м.",profile:{weights:W(["clear",3],["cloudy",1]),windBase:8,mount:.06},jitter:18},
+ {id:3,ch:1,name:"Ветреный день",km:160,brief:"Порывистый ветер сносит с маршрута. Компенсируйте снос клавишей [7] или курсом [9].",profile:{weights:W(["clear",2],["turb",1]),windBase:26}},
+ {id:4,ch:1,name:"Туман над полем",km:150,brief:"Молочная пелена. Радар видит только 4 клетки — планируйте по маякам и приборам.",profile:{weights:W(["fog",2],["cloudy",1]),windBase:8}},
+ {id:5,ch:1,name:"Холодная ночь",km:180,brief:"Минус за бортом даже у земли. Следите за обледенением и жгите обогрев [8] с умом — он ест топливо.",profile:{weights:W(["clear",2],["cloudy",1]),windBase:12,tempMod:-12}},
+ {id:6,ch:1,name:"Экзамен: дождь и холмы",km:200,brief:"Выпускной зачёт. Дождь, болтанка, рельеф. Доведите борт до полосы целым.",profile:{weights:W(["rain",2],["cloudy",1],["turb",1]),windBase:16,mount:.08}},
+ {id:7,ch:2,name:"Дождливый рейс",km:260,brief:"Почтовый рейс под сплошным дождём. Влага плюс холод = лёд на кромках.",profile:{weights:W(["rain",3],["cloudy",2],["clear",1]),windBase:14}},
+ {id:8,ch:2,name:"Ледяная корка",km:280,brief:"Ледяной дождь по всему маршруту. Обогрев — ваш лучший друг, топливо — второй.",profile:{weights:W(["ice",2],["cloudy",2],["fog",1]),windBase:12,tempMod:-10}},
+ {id:9,ch:2,name:"Городской коридор",km:240,brief:"Трасса над агломерацией. Город (c) — застройка 350 м. Ниже — только на свой страх и риск.",profile:{weights:W(["clear",2],["cloudy",2]),windBase:10,city:true}},
+ {id:10,ch:2,name:"Гроза на горизонте",km:300,brief:"Диспетчер рисует на радаре фиолетовые очаги (!). Обходите: молнии бьют по двигателям.",profile:{weights:W(["cloudy",2],["turb",1],["rain",1]),windBase:16,storminess:.5}},
+ {id:11,ch:2,name:"Экономия топлива",km:320,startFuelPct:.62,brief:"Заправили не до полного. Тише едешь — дальше будешь: тяга вниз [5], планируйте спуск.",profile:{weights:W(["clear",3],["cloudy",1]),windBase:10}},
+ {id:12,ch:2,name:"Отказ двигателя",km:300,brief:"Механики что-то недосмотрели. На 8-м ходу ждите неприятностей. Держите запасные площадки в уме.",profile:{weights:W(["clear",2],["cloudy",1]),windBase:12},script:[{t:8,do:"fail",eng:0,amt:55}]},
+ {id:13,ch:3,name:"Перевал",km:340,brief:"Хребет поперёк трассы. Вершины 3000 м — набирайте заранее или ищите обход по радару.",profile:{weights:W(["clear",2],["turb",1]),windBase:18,mount:.2}},
+ {id:14,ch:3,name:"Ледяной каньон",km:360,brief:"Горы плюс ледяной дождь. Лёд поднимает скорость сваливания — не тяните с обогревом.",profile:{weights:W(["ice",2],["cloudy",1],["turb",1]),windBase:16,mount:.22,tempMod:-14}},
+ {id:15,ch:3,name:"Штормовой фронт",km:380,brief:"Цепочка гроз через весь хребет. Между очагами есть окна — ловите их на карте.",profile:{weights:W(["turb",2],["rain",1]),windBase:24,storminess:.9,mount:.15}},
+ {id:16,ch:3,name:"Ночной хребет",km:400,brief:"Темно, холодно, внизу камни. Эшелон держите выше 3500, радар берегите как зеницу ока.",profile:{weights:W(["clear",1],["cloudy",2],["ice",1]),windBase:16,mount:.2,tempMod:-14}},
+ {id:17,ch:3,name:"Два отказа",km:420,brief:"Сначала ляжет левый, потом подхватит правый. Один двигатель, горы и характер — этого хватит.",profile:{weights:W(["cloudy",2],["turb",1]),windBase:18,mount:.12},script:[{t:6,do:"fail",eng:0,amt:100},{t:20,do:"fail",eng:1,amt:55}]},
+ {id:18,ch:3,name:"Вершина",km:420,brief:"Стена рельефа 3000+ на всю ширину долины. Потолок борта — ваш предел. Перевалите.",profile:{weights:W(["clear",2],["turb",1]),windBase:20,mount:.3}},
+ {id:19,ch:4,name:"Береговая линия",km:480,reserves:true,brief:"Половина пути над водой (~). Аварийная посадка на воду — лотерея. Берегите двигатели.",profile:{weights:W(["clear",2],["cloudy",1]),windBase:14,water:.5}},
+ {id:20,ch:4,name:"Над бездной",km:560,reserves:true,startFuelPct:.8,brief:"Длинная дуга над открытой водой. Запасные аэродромы (A) на островах — ваши точки спасения.",profile:{weights:W(["clear",2],["fog",1]),windBase:16,water:.8}},
+ {id:21,ch:4,name:"Тайфун",km:520,reserves:true,brief:"Ветер 40 узлов и грозные валы. Считайте снос каждый ход, иначе промахнётесь мимо полосы.",profile:{weights:W(["rain",2],["turb",1]),windBase:34,storminess:1,water:.5}},
+ {id:22,ch:4,name:"Туманный океан",km:540,reserves:true,brief:"Туман над водой — видимость ноль. Только приборы, только маяки, только хладнокровие.",profile:{weights:W(["fog",3],["cloudy",1]),windBase:14,water:.7}},
+ {id:23,ch:4,name:"Ледяной шторм",km:560,reserves:true,brief:"Переохлаждённый дождь в грозовых ячейках. Обогрев на максимум, курс — между очагами.",profile:{weights:W(["ice",2],["turb",1]),windBase:22,storminess:.7,water:.6,tempMod:-12}},
+ {id:24,ch:4,name:"Маяк в океане",km:600,reserves:true,brief:"Полоса на крошечном острове. Промах по курсу на 5° — и вокруг только вода.",profile:{weights:W(["cloudy",2],["rain",1],["fog",1]),windBase:20,water:.85}},
+ {id:25,ch:5,name:"Полярный маршрут",km:700,reserves:true,brief:"−40 за бортом, лёд растёт как на дрожжах. Дозаправки на ледовых аэродромах редки.",profile:{weights:W(["ice",3],["fog",1]),windBase:18,tempMod:-22,mount:.12}},
+ {id:26,ch:5,name:"Пустынный экспресс",km:680,reserves:true,brief:"Жара +35, термическая болтанка над барханами. Пустыня (d) мягкая для брюха, но пыль ест двигатели.",profile:{weights:W(["clear",2],["turb",2]),windBase:16,tempMod:20,dry:true}},
+ {id:27,ch:5,name:"Мегаполис ночью",km:640,reserves:true,brief:"Ночной город, россыпи гроз, застройка 350 м. Коридоры узкие, решения быстрые.",profile:{weights:W(["cloudy",2],["rain",1]),windBase:16,storminess:.6,city:true,tempMod:-12}},
+ {id:28,ch:5,name:"Идеальный шторм",km:760,reserves:true,brief:"Всё сразу: горы, вода, лёд, грозы. Маршрут, который в учебниках печатают красным.",profile:{weights:W(["turb",2],["ice",1],["rain",1],["fog",1]),windBase:30,storminess:1,mount:.15,water:.3,tempMod:-8}},
+ {id:29,ch:5,name:"Марафон",km:900,reserves:true,startFuelPct:.7,brief:"Девятьсот километров, бак неполный. Без дозаправки на запасных (A) не дотянете. Планируйте цепочку.",profile:{weights:W(["clear",2],["cloudy",2],["turb",1]),windBase:14}},
+ {id:30,ch:5,name:"Последний рейс",km:1000,reserves:true,brief:"Тысяча километров сквозь всё, что небо умеет. Отказы по расписанию. Довезите. Это финал.",profile:{weights:W(["turb",2],["ice",1],["rain",1],["fog",1]),windBase:28,storminess:1,mount:.18,water:.35,tempMod:-10},script:[{t:10,do:"fail",eng:0,amt:45},{t:30,do:"leak",n:5},{t:50,do:"storm"}]}
+];
+const CITIES=["Архангельск","Мурманск","Норильск","Якутск","Магадан","Анадырь","Сочи","Казань","Омск","Иркутск","Владивосток","Калининград","Петрозаводск","Салехард","Тикси","Хабаровск","Минск","Астана","Тбилиси","Ереван"];
+const CARGO=["почта","медикаменты","скоропортящийся груз","запчасти","пианино","аквариум с рыбой","спецоборудование","пассажиры","цветы","слитки золота"];
+const ACH=[
+ {id:"first_flight",name:"Первый вылет",desc:"Завершить первый полёт",cr:100,chk:(f,m,o)=>m.stats.flights>=1},
+ {id:"first_win",name:"Мягкое касание",desc:"Первая успешная посадка в аэропорту",cr:150,chk:(f,m,o)=>o==="won"},
+ {id:"ch1",name:"Выпускник",desc:"Пройти главу 1",cr:300,chk:(f,m)=>chDone(m,1)},
+ {id:"ch2",name:"Линейный пилот",desc:"Пройти главу 2",cr:400,chk:(f,m)=>chDone(m,2)},
+ {id:"ch3",name:"Горный орёл",desc:"Пройти главу 3",cr:600,chk:(f,m)=>chDone(m,3)},
+ {id:"ch4",name:"Океанский волк",desc:"Пройти главу 4",cr:800,chk:(f,m)=>chDone(m,4)},
+ {id:"ch5",name:"Легенда неба",desc:"Пройти главу 5",cr:1500,chk:(f,m)=>chDone(m,5)},
+ {id:"perfect",name:"Ювелир",desc:"Посадка качеством ≥90%",cr:250,chk:(f,m,o)=>o==="won"&&f.landingQuality>=.9},
+ {id:"fumes",name:"На парах",desc:"Победа с остатком топлива ≤5%",cr:300,chk:(f,m,o)=>o==="won"&&f.fuel/f.fuelCap<=.05},
+ {id:"ironwill",name:"Железная воля",desc:"Победа со средним ресурсом двигателей ≤25%",cr:350,chk:(f,m,o)=>o==="won"&&avgHp(f)<=25},
+ {id:"stormrider",name:"Укротитель гроз",desc:"Пройти сквозь грозу и победить",cr:300,chk:(f,m,o)=>o==="won"&&f.stats.stormsEntered>=1},
+ {id:"icemaster",name:"Антилёд",desc:"Победить, пережив обледенение ≥80%",cr:300,chk:(f,m,o)=>o==="won"&&f.stats.maxIcing>=80},
+ {id:"longhaul",name:"Дальняк",desc:"800+ км за один полёт",cr:250,chk:(f)=>f.distance>=800},
+ {id:"marathon",name:"Марафонец",desc:"120+ ходов в свободном полёте",cr:400,chk:(f)=>f.mode==="endless"&&f.turn>=120},
+ {id:"globe",name:"Кругосветка",desc:"Налёт 10 000 км суммарно",cr:800,chk:(f,m)=>m.stats.totalKm>=10000},
+ {id:"fleet",name:"Полный ангар",desc:"Открыть все 5 бортов",cr:500,chk:(f,m)=>m.unlocked.length>=5},
+ {id:"modded",name:"Моддер",desc:"Победа с 3+ модами",cr:350,chk:(f,m,o)=>o==="won"&&f.mods.length>=3},
+ {id:"hardcore_win",name:"Хардкорщик",desc:"Победа с модом ХАРДКОР",cr:600,chk:(f,m,o)=>o==="won"&&f.mods.includes("hardcore")},
+ {id:"daily",name:"Рейс дня",desc:"Выполнить ежедневный рейс",cr:300,chk:(f,m,o)=>f.mode==="daily"&&o==="won"},
+ {id:"contracts10",name:"Наёмник неба",desc:"Закрыть 10 контрактов",cr:500,chk:(f,m)=>m.stats.contractsDone>=10},
+ {id:"survivor",name:"Выживший",desc:"Успешная вынужденная посадка вне аэродрома",cr:250,chk:(f,m,o)=>o==="survived"},
+ {id:"nightowl",name:"Ночная сова",desc:"Победа с модом НОЧНОЙ РЕЙС",cr:250,chk:(f,m,o)=>o==="won"&&f.mods.includes("night")},
+ {id:"tycoon",name:"Магнат",desc:"Заработать 20 000 кредитов",cr:600,chk:(f,m)=>m.stats.creditsEarned>=20000},
+ {id:"ace",name:"Настоящий ас",desc:"Победа на сложности АС",cr:400,chk:(f,m,o)=>o==="won"&&f.difficulty==="ace"}
+];
+function chDone(m,ch){return MISSIONS.filter(x=>x.ch===ch).every(x=>m.missions[x.id]&&m.missions[x.id].stars>=1);}
+/* ═══════════════ ПРОФИЛЬ ═══════════════ */
+const MK="pilotOS2.meta",FK="pilotOS2.flight";
+function defMeta(){return {v:2,xp:0,credits:0,plane:"c172",unlocked:["an2","c172"],mods:[],ach:{},missions:{},
+ stats:{flights:0,wins:0,crashes:0,totalKm:0,totalTurns:0,fuelUsed:0,contractsDone:0,creditsEarned:0,bestEndless:0,emergency:0},
+ contracts:{seed:20261215,done:[false,false,false]},daily:{date:"",best:0,won:false},log:[],
+ settings:{sound:true,vol:.6,crt:true,theme:"green",typing:"fast",diff:"pilot"}};}
+let META=defMeta();
+function loadMeta(){
+ try{const raw=localStorage.getItem(MK);if(raw){const d=JSON.parse(raw);const base=defMeta();META=Object.assign(base,d);META.stats=Object.assign(base.stats,d.stats||{});META.settings=Object.assign(base.settings,d.settings||{});META.contracts=Object.assign(base.contracts,d.contracts||{});META.daily=Object.assign(base.daily,d.daily||{});}}catch(e){META=defMeta();}
+ if(!PLANES[META.plane])META.plane="c172";
+ if(!Array.isArray(META.unlocked))META.unlocked=["an2","c172"];
+ if(!META.unlocked.includes(META.plane))META.unlocked.push(META.plane);
+ META.mods=(Array.isArray(META.mods)?META.mods:[]).filter(id=>MODS.some(m=>m.id===id));
+ if(!DIFF[META.settings.diff])META.settings.diff="pilot";
+ if(!["green","amber","ice"].includes(META.settings.theme))META.settings.theme="green";
+ if(!Array.isArray(META.contracts.done)||META.contracts.done.length!==3)META.contracts.done=[false,false,false];
+ if(!Array.isArray(META.log))META.log=[];
+ if(!META.missions||typeof META.missions!=="object")META.missions={};
+ if(!META.ach||typeof META.ach!=="object")META.ach={};
+}
+function saveMeta(){try{localStorage.setItem(MK,JSON.stringify(META));}catch(e){}}
+function saveFlightFx(){const el=document.getElementById("saveInd");el.classList.add("on");setTimeout(()=>el.classList.remove("on"),900);}
+function saveFlight(){if(!FLIGHT||FLIGHT.status!=="flying")return;if(FLIGHT.mods.includes("iron"))return;try{localStorage.setItem(FK,JSON.stringify(FLIGHT));saveFlightFx();}catch(e){}}
+function clearFlightSave(){try{localStorage.removeItem(FK);}catch(e){}}
+function validateFlight(f){
+ if(!f||f.v!==2||f.status!=="flying")return false;
+ if(!PLANES[f.planeId]||!DIFF[f.difficulty])return false;
+ if(!Array.isArray(f.engines)||!f.engines.length||!f.engines.every(h=>isFinite(h)&&h>=0&&h<=100))return false;
+ if(!isFinite(f.fuel)||!isFinite(f.fuelCap)||f.fuelCap<=0)return false;
+ if(!isFinite(f.x)||!isFinite(f.y)||!isFinite(f.alt)||!isFinite(f.ias)||!isFinite(f.heading))return false;
+ if(!isFinite(f.turn)||!isFinite(f.distance)||!isFinite(f.rngState)||!isFinite(f.icing))return false;
+ if(!f.route||!Array.isArray(f.route.waypoints)||!f.route.waypoints.length)return false;
+ if(!f.route.waypoints.every(w=>w&&isFinite(w.x)&&isFinite(w.y)))return false;
+ if(!isFinite(f.route.wpIndex)||f.route.wpIndex<0)return false;
+ if(!f.profile||!Array.isArray(f.profile.weights)||!f.profile.weights.length)return false;
+ if(!f.weather||!WX[f.weather.type]||!isFinite(f.weather.windSpd)||!isFinite(f.weather.windDir))return false;
+ if(!Array.isArray(f.storms)||!Array.isArray(f.mods)||!f.stats||!f.flags||!f.objective||!f.cfg)return false;
+ return true;
+}
+function loadFlightSave(){
+ try{const raw=localStorage.getItem(FK);if(!raw)return null;const f=JSON.parse(raw);
+  if(validateFlight(f)){
+   f.route.wpIndex=Math.min(f.route.wpIndex,f.route.waypoints.length-1);
+   f.title=f.title||"Полёт";f.vs=isFinite(f.vs)?f.vs:0;
+   return f;}
+ }catch(e){}
+ return null;
+}
+/* ═══════════════ ДВИЖОК ═══════════════ */
+function avgHp(f){return f.engines.reduce((a,b)=>a+b,0)/f.engines.length;}
+function stallSpeed(f){return PLANES[f.planeId].stall*(1+f.icing/180);}
+function thrustCap(f){const p=PLANES[f.planeId];let c=p.vmax*(0.35+0.65*avgHp(f)/100);const dead=f.engines.filter(h=>h<=0).length;if(dead>0&&dead<f.engines.length)c*=.8;return c;}
+function dmgMul(f){return PLANES[f.planeId].reliab*DIFF[f.difficulty].dmg*(f.mods.includes("vintage")?1.25:1);}
+function dmgEngine(f,i,amt){if(i<0||i>=f.engines.length)return;amt=Math.max(0,amt||0);f.engines[i]=clamp(f.engines[i]-amt,0,100);f.stats.damageTaken+=amt;}
+function dmgAll(f,amt){for(let i=0;i<f.engines.length;i++)dmgEngine(f,i,amt);}
+function thr(f,key,every){if(f.turn-(f.flags[key]===undefined?-99:f.flags[key])>=every){f.flags[key]=f.turn;return true;}return false;}
+function activeWp(f){const w=f.route.waypoints;return w[Math.min(f.route.wpIndex,w.length-1)];}
+function groundVec(f){const w=f.weather;const wk=w.windSpd*1.852;
+ const vx=Math.sin(rad(f.heading))*f.ias+Math.sin(rad(w.windDir))*wk;
+ const vy=Math.cos(rad(f.heading))*f.ias+Math.cos(rad(w.windDir))*wk;
+ return {vx,vy,gs:Math.hypot(vx,vy)};}
+function airportNear(f,x,y){
+ const list=[{x:0,y:0,name:"ВЫЛЕТ"}];
+ if(f.route.dest)list.push({x:f.route.dest.x,y:f.route.dest.y,name:"ЦЕЛЬ"});
+ if(f.reserves){const ix=Math.floor(x/12),iy=Math.floor(y/12);
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const cx=ix+dx,cy=iy+dy;
+   if(h2(cx,cy,f.seed+31)>0.986)list.push({x:cx*12+6,y:cy*12+6,name:"ЗАПАСНОЙ"});}}
+ let best=null,bd=1e9;
+ for(const a of list){const d=Math.hypot(a.x-x,a.y-y);if(d<bd){bd=d;best=a;}}
+ return best&&bd<=6?{x:best.x,y:best.y,name:best.name,d:bd}:null;
+}
+function terrainAt(f,x,y){
+ const ap=airportNear(f,x,y);
+ if(ap){if(ap.d<=2.5)return "A";if(ap.d<=6)return "plain";}
+ const ix=Math.floor(x/6),iy=Math.floor(y/6);
+ const pr=f.profile;
+ let e=h2(ix,iy,f.seed)+(pr.mount||0)-(pr.water||0)*0.12;
+ let m=h2(ix,iy,f.seed+7);if(pr.dry)m-=.3;
+ const wThr=0.14+(pr.water||0)*0.22;
+ if(e<wThr)return "water";
+ if(e>=0.88)return "mount";
+ if(e>=0.74)return "hills";
+ const cThr=pr.city?0.86:0.94;
+ if(h2(ix,iy,f.seed+13)>cThr&&e<0.7)return "city";
+ if(m>0.62)return "forest";
+ if(m<0.16)return "desert";
+ return "plain";
+}
+function elevOf(t){return TERR[t]?TERR[t].elev:0;}
+function weatherAt(f){
+ const tb=Math.floor(f.turn/5),zx=Math.floor(f.x/24),zy=Math.floor(f.y/24);
+ let storm=null;
+ for(const s of f.storms){if(Math.hypot(s.x-f.x,s.y-f.y)<s.r){storm=s;break;}}
+ let type;
+ if(f.forceWeather&&f.forceWeather.until>=f.turn)type=f.forceWeather.type;
+ else if(storm)type="storm";
+ else{const w=h2(zx*3+tb,zy*5-tb,f.seed+77);const ws=f.profile.weights;let tot=0;for(const p of ws)tot+=p[1];
+  let acc=w*tot;type=ws[ws.length-1][0];
+  for(const p of ws){acc-=p[1];if(acc<=0){type=p[0];break;}}}
+ let windDir=h2(zx,zy,f.seed+91)*360;
+ if(f.mods.includes("headwind"))windDir=270+(h2(zx,zy,f.seed+93)-.5)*60;
+ const windSpd=(f.profile.windBase||6)+h2(zx,zy,f.seed+92)*20+(type==="storm"?24:type==="turb"?10:0);
+ const temp=15-f.alt*0.0065+(f.profile.tempMod||0)+(f.mods.includes("night")?-7:0)+(type==="storm"?-5:0)+(h2(zx,zy,f.seed+95)-.5)*6;
+ return {type,windDir:norm360(windDir),windSpd,temp,storm};
+}
+function extendWaypoints(f){
+ const w=f.route.waypoints;let guard=0;
+ while(f.route.wpIndex>=w.length-1&&guard++<64){const last=w[w.length-1];
+  w.push({x:last.x+80,y:last.y+(rnd(f)-.5)*40});}
+}
+function createFlight(cfg){
+ const p=PLANES[cfg.planeId];
+ const mods=(cfg.mods||[]).slice();
+ const f={v:2,cfg:clone(cfg),mode:cfg.mode,missionId:cfg.missionId||null,seed:(cfg.seed>>>0)||1,rngState:(cfg.seed>>>0)||1,
+  planeId:cfg.planeId,mods,difficulty:cfg.difficulty||"pilot",
+  turn:0,x:0,y:0,heading:90,alt:2600,ias:p.cruise,vs:0,
+  fuelCap:p.fuelCap,fuel:p.fuelCap,engines:Array(p.engines).fill(100),
+  icing:0,heater:false,fire:0,fireEng:-1,leak:0,pressure:0,medical:false,
+  weather:{type:"clear",windDir:270,windSpd:8,temp:0,storm:null},
+  storms:[],route:{waypoints:[],wpIndex:0,dest:null},reserves:false,
+  distance:0,wpPassed:0,refuels:0,status:"flying",endReason:null,crash:false,landingQuality:0,
+  objective:{},profile:{weights:W(["clear",1]),windBase:8,storminess:0},script:[],
+  flags:{},stats:{fuelUsed:0,damageTaken:0,maxIcing:0,maxAlt:2600,stormsEntered:0,landings:0,emergency:0},
+  callsign:"SU-100",noEvents:false,forceWeather:null,title:"Полёт"};
+ let km=0,jitter=24,startPct=1,startAlt=2600;
+ if(cfg.mode==="campaign"){
+  const m=MISSIONS.find(x=>x.id===cfg.missionId)||MISSIONS[0];
+  f.profile=clone(m.profile);f.script=clone(m.script||[]);km=m.km;jitter=m.jitter||24;
+  startPct=m.startFuelPct||1;startAlt=m.startAlt||2600;f.reserves=!!m.reserves;
+  if(m.type==="survive")f.objective.survive=m.turns;
+  f.title=m.name;
+ }else if(cfg.mode==="contract"){
+  const c=cfg.contract;km=c.km;const s=c.severity;
+  f.profile={weights:W(["clear",Math.max(1,4-3*s)],["cloudy",2],["rain",1+2*s],["turb",1+2*s]).concat(s>.6?[["fog",1]]:[]).concat(s>.7?[["ice",1]]:[]).map(p=>[p[0],Math.round(p[1]*10)/10]),
+   windBase:6+22*s,storminess:s*.9,mount:s*.15,water:s*.3,tempMod:-6*s,dry:s<.2};
+  f.reserves=km>520;f.objective.deadline=c.turns;f.title="Контракт: "+c.from+" → "+c.to;
+ }else if(cfg.mode==="daily"){
+  km=cfg.km||520;
+  f.profile={weights:W(["clear",2],["cloudy",2],["rain",2],["turb",2],["fog",1]),windBase:18,storminess:.6,mount:.1,water:.2,tempMod:-6};
+  f.reserves=true;f.title="Ежедневный рейс";startPct=.85;
+ }else{
+  km=0;f.mode="endless";
+  f.profile={weights:W(["clear",3],["cloudy",2],["rain",1],["fog",1],["turb",1],["ice",1]),windBase:10,storminess:.5,mount:.05,water:.15};
+  f.reserves=true;f.title="Свободный полёт";startAlt=3000;
+ }
+ if(mods.includes("econom"))f.fuelCap=Math.round(f.fuelCap*.6);
+ f.fuel=Math.round(f.fuelCap*startPct);
+ if(mods.includes("vintage"))f.engines=f.engines.map(()=>72);
+ if(mods.includes("heavy"))f.ias=Math.round(p.cruise*.9);
+ f.alt=startAlt;f.stats.maxAlt=startAlt;
+ if(f.mode==="endless"){
+  for(let i=1;i<=3;i++)f.route.waypoints.push({x:i*80,y:(rnd(f)-.5)*40});
+ }else{
+  const n=Math.max(2,Math.round(km/90)),step=km/n;
+  for(let i=1;i<=n;i++){const y=(i===n?(rnd(f)-.5)*30:(rnd(f)-.5)*2*jitter);f.route.waypoints.push({x:i*step,y});}
+  const last=f.route.waypoints[f.route.waypoints.length-1];
+  f.route.dest={x:last.x,y:last.y};
+ }
+ const wp0=f.route.waypoints[0];
+ f.heading=bearing(wp0.x,wp0.y);
+ const sc=Math.round((f.profile.storminess||0)*5)+(mods.includes("stormfront")?3:0);
+ for(let i=0;i<sc;i++)f.storms.push({x:30+rnd(f)*((km||600)*.9),y:(rnd(f)-.5)*120,r:8+rnd(f)*10,vx:(rnd(f)-.5)*1.6,vy:(rnd(f)-.5)*1.2,entered:false});
+ f.callsign=["SU","RA","PO","UT","S7"][Math.floor(rnd(f)*5)]+"-"+(100+Math.floor(rnd(f)*900));
+ f.weather=weatherAt(f);
+ return f;
+}
+function evalLanding(f,vsNow){
+ const p=PLANES[f.planeId],st=stallSpeed(f);
+ const ap=airportNear(f,f.x,f.y);
+ const atAp=!!(ap&&ap.d<=2.5);
+ const t=atAp?"A":terrainAt(f,f.x,f.y);
+ const altLim=atAp?300:200,vsLim=atAp?-700:-500;
+ const spdOk=f.ias>=st+5&&f.ias<=p.landMax;
+ const altOk=f.alt<=altLim,vsOk=vsNow>=vsLim;
+ if(atAp&&altOk&&spdOk&&vsOk)return {p:1,atAp:true,ap,terrain:t,quality:clamp(1-f.alt/900-Math.max(0,-vsNow-150)/1200,.35,1)};
+ let base=atAp?0.5:TERR[t].p;
+ let pr=base*(altOk?1:(f.alt<=altLim*2?.45:.12))*(spdOk?1:.5)*(vsOk?1:.5);
+ if(f.mods.includes("hardcore"))pr*=.8;
+ return {p:clamp(pr,0,1),atAp,ap,terrain:t,quality:clamp(pr,.1,.8)};
+}
+function resolveLanding(f,e,vsNow){
+ const ev=evalLanding(f,vsNow);
+ const ok=ev.p>=1?true:rnd(f)<ev.p;
+ if(!ok){f.status="lost";f.crash=true;f.endReason="Аварийная посадка не удалась ("+TERR[ev.terrain].name+")";
+  e.push({k:"crit",t:"ПОСАДКА ПРОВАЛЕНА — "+TERR[ev.terrain].name.toUpperCase()+" не прощает…"});return;}
+ if(ev.atAp){
+  const d=f.route.dest;
+  const isDest=!!(d&&ev.ap&&Math.abs(ev.ap.x-d.x)<0.01&&Math.abs(ev.ap.y-d.y)<0.01);
+  if(isDest&&f.mode!=="endless"){f.status="won";f.endReason="Посадка в аэропорту назначения";f.landingQuality=ev.quality;f.stats.landings++;
+   e.push({k:"good",t:"ПОЛОСА. Касание "+Math.round(ev.quality*100)+"% — добро пожаловать!"});return;}
+  f.fuel=f.fuelCap;f.engines=f.engines.map(h=>clamp(h+18,0,100));f.icing=0;f.fire=0;f.leak=0;f.pressure=0;
+  f.alt=600;f.ias=Math.round(PLANES[f.planeId].cruise*.9);f.refuels++;f.stats.landings++;
+  e.push({k:"good",t:(ev.ap.name==="ЗАПАСНОЙ"?"Запасной аэродром":"Аэродром")+": дозаправка 100%, ремонт +18%. Взлёт!"});
+  return;}
+ f.status="survived";f.endReason="Вынужденная посадка: "+TERR[ev.terrain].name;f.landingQuality=ev.quality*.5;
+ const d=10+rnd(f)*20;f.engines=f.engines.map(h=>clamp(h-d,0,100));f.stats.emergency++;
+ e.push({k:"warn",t:"Сели на "+TERR[ev.terrain].name+". Экипаж жив, борт повреждён."});
+}
+const EVTS=[
+ {id:"bird",w:3,can:()=>true,run:(f,e)=>{const i=Math.floor(rnd(f)*f.engines.length);const d=(8+rnd(f)*12)*dmgMul(f);dmgEngine(f,i,d);e.push({k:"warn",t:"Столкновение с птицами! Двигатель "+(i+1)+" −"+Math.round(d)+"%"});}},
+ {id:"fire",w:2,can:f=>f.fire<=0&&avgHp(f)<92,run:(f,e)=>{f.fire=3;f.fireEng=Math.floor(rnd(f)*f.engines.length);e.push({k:"crit",t:"ПОЖАР двигателя "+(f.fireEng+1)+"! Скорость ≤420 и высота ≤4500 гасят пламя (3 хода)."});}},
+ {id:"leak",w:2,can:f=>f.leak<=0,run:(f,e)=>{f.leak=4;e.push({k:"warn",t:"Утечка топлива! Расход +60% на 4 хода."});}},
+ {id:"gust",w:4,can:()=>true,run:(f,e)=>{const da=(rnd(f)-.5)*260;f.alt+=da;f.ias=clamp(f.ias+(rnd(f)-.5)*30,60,PLANES[f.planeId].vmax+120);e.push({k:"info",t:"Порыв ветра: высота "+sgn(da)+" м"});}},
+ {id:"tail",w:3,can:()=>true,run:(f,e)=>{f.weather.windDir=f.heading;f.weather.windSpd+=10;e.push({k:"good",t:"Попутный поток! Ветер в спину +10 уз."});}},
+ {id:"radio",w:3,can:()=>true,run:(f,e)=>{const wp=activeWp(f);const b=bearing(wp.x-f.x,wp.y-f.y);e.push({k:"info",t:"Диспетчер: «"+f.callsign+", маяк "+Math.round(b)+"°, "+Math.round(Math.hypot(wp.x-f.x,wp.y-f.y))+" км»."});}},
+ {id:"turb",w:4,can:()=>true,run:(f,e)=>{const da=(rnd(f)-.5)*400;f.alt+=da;dmgEngine(f,Math.floor(rnd(f)*f.engines.length),2*dmgMul(f));e.push({k:"warn",t:"Турбулентный карман: "+sgn(da)+" м"});}},
+ {id:"tanker",w:2,can:f=>f.mode==="endless",run:(f,e)=>{const add=Math.round(f.fuelCap*.25);f.fuel=clamp(f.fuel+add,0,f.fuelCap);e.push({k:"good",t:"Воздушный танкер: +"+fmt(add)+" кг топлива."});}},
+ {id:"medical",w:1,can:f=>f.mode==="contract"&&!f.medical,run:(f,e)=>{f.medical=true;const dl=f.turn+18;f.objective.deadline=f.objective.deadline?Math.min(f.objective.deadline,dl):dl;e.push({k:"crit",t:"Пассажиру плохо! Посадка в течение 18 ходов."});}},
+ {id:"press",w:2,can:f=>f.alt>5500&&f.pressure<=0,run:(f,e)=>{f.pressure=3;e.push({k:"crit",t:"Разгерметизация! Снизьтесь ниже 4500 м за 3 хода."});}}
+];
+function applyAction(f,a,e){
+ const p=PLANES[f.planeId];const step=Math.max(30,Math.round(p.cruise*.12));
+ let climb=0;
+ switch(a.type){
+  case 1:break;
+  case 2:f.alt-=p.desc;f.ias+=8;climb=-1;break;
+  case 3:f.alt+=p.climb;f.ias-=8;climb=1;break;
+  case 4:f.ias+=step;break;
+  case 5:f.ias-=step;break;
+  case 6:return {climb:0,landed:true};
+  case 7:{const wp=activeWp(f);const tgt=bearing(wp.x-f.x,wp.y-f.y);
+   const wk=f.weather.windSpd*1.852;const cross=wk*Math.sin(rad(f.weather.windDir-tgt));
+   const corr=clamp(cross/Math.max(f.ias,80),-.6,.6)*57.2958*.9;
+   f.heading=norm360(tgt-corr);
+   e.push({k:"info",t:"Курс скорректирован на маяк: "+Math.round(f.heading)+"° (снос учтён)."});break;}
+  case 8:f.heater=!f.heater;e.push({k:"info",t:"Обогрев "+(f.heater?"ВКЛЮЧЁН — лёд тает, расход +18%.":"выключен — экономим топливо.")});break;
+  case 9:f.heading=norm360(f.heading+(a.delta||0));e.push({k:"info",t:"Новый курс: "+Math.round(f.heading)+"°"});break;
+ }
+ f.ias=clamp(f.ias,60,p.vmax+120);
+ f.alt=Math.min(f.alt,p.ceiling+1500);
+ return {climb,landed:false};
+}
+function stepTurn(f,a){
+ if(f.status!=="flying")return {events:[],ended:true};
+ const e=[];const prevAlt=f.alt;const p=PLANES[f.planeId];
+ f.turn++;
+ const ar=applyAction(f,a,e);
+ if(ar.landed){resolveLanding(f,e,f.vs);
+  if(f.status!=="flying"){f.vs=f.alt-prevAlt;return {events:e,ended:true};}}
+ for(const s of f.script){if(s.t===f.turn){
+  if(s.do==="fail"){const ei=clamp(s.eng|0,0,f.engines.length-1);dmgEngine(f,ei,s.amt);e.push({k:"crit",t:"ОТКАЗ! Двигатель "+(ei+1)+" −"+s.amt+"% по сценарию рейса."});}
+  else if(s.do==="leak"){f.leak=s.n||4;e.push({k:"warn",t:"Трещина в баке: утечка топлива на "+(s.n||4)+" ходов."});}
+  else if(s.do==="storm"){f.storms.push({x:f.x+40,y:f.y+(rnd(f)-.5)*30,r:14,vx:-.8,vy:0,entered:false});e.push({k:"crit",t:"Метеосводка: прямо по курсу рождается грозовой очаг!"});}
+ }}
+ const nw=weatherAt(f);
+ if(nw.type!==f.weather.type)e.push({k:nw.type==="storm"?"crit":(nw.type==="turb"||nw.type==="ice")?"warn":"info",t:"Погода меняется: "+WX[nw.type].name+"."});
+ if(Math.abs(nw.windSpd-f.weather.windSpd)>8||Math.abs(norm360(nw.windDir-f.weather.windDir+180)-180)>50)
+  e.push({k:"info",t:"Смена ветра: "+Math.round(nw.windDir)+"° / "+Math.round(nw.windSpd)+" уз."});
+ f.weather=nw;
+ const tMul=f.mods.includes("turbplus")?1.3:1;
+ for(const s of f.storms){s.x+=s.vx;s.y+=s.vy;}
+ if(f.weather.storm){const s=f.weather.storm;
+  if(!s.entered){s.entered=true;f.stats.stormsEntered++;e.push({k:"crit",t:"ВХОД В ГРОЗОВОЙ ФРОНТ (!) — покиньте зону!"});}
+  f.alt+=(rnd(f)-.5)*520*tMul;dmgAll(f,rnd(f)*3.5*dmgMul(f));
+  if(rnd(f)<.07){const d=(10+rnd(f)*5)*dmgMul(f);dmgAll(f,d);e.push({k:"crit",t:"⚡ РАЗРЯД МОЛНИИ по планеру! Двигатели −"+Math.round(d)+"%"});}
+ }else if(f.weather.type==="turb"){
+  const da=(rnd(f)-.5)*320*tMul;f.alt+=da;dmgAll(f,rnd(f)*1.2*dmgMul(f));
+  if(Math.abs(da)>110)e.push({k:"warn",t:"Болтанка: "+sgn(da)+" м"});
+ }
+ const cold=f.weather.temp<=0;
+ let rate={ice:7,storm:6,rain:5,fog:4,cloudy:2.5}[f.weather.type]||0;
+ if(!cold)rate*=.15;
+ if(f.mods.includes("icehell"))rate*=2.5;
+ const prevIce=f.icing;
+ f.icing=clamp(f.icing+rate-(f.heater?8:0),0,100);
+ if(prevIce<25&&f.icing>=25)e.push({k:"warn",t:"Обледенение 25%: скорость сваливания растёт. Обогрев [8]?"});
+ if(prevIce<60&&f.icing>=60)e.push({k:"crit",t:"Обледенение 60%! Кромки в ледяной корке."});
+ if(prevIce<85&&f.icing>=85)e.push({k:"crit",t:"КРИТИЧЕСКИЙ ЛЁД 85%+ — двигатели страдают!"});
+ if(f.icing>=85)dmgAll(f,1.5*dmgMul(f));
+ f.stats.maxIcing=Math.max(f.stats.maxIcing,f.icing);
+ const st=stallSpeed(f);
+ if(f.ias<st){f.alt-=350;if(thr(f,"stall",2))e.push({k:"crit",t:"СРЫВ ПОТОКА! Скорость ниже "+Math.round(st)+" км/ч — тягу [4]!"});}
+ if(f.ias>p.vmax){const d=Math.min(8,(f.ias-p.vmax)/8)*dmgMul(f);dmgAll(f,d);
+  if(thr(f,"over",2))e.push({k:"warn",t:"ПРЕВЫШЕНИЕ СКОРОСТИ: конструкция перегружена (−"+d.toFixed(1)+"%/ход)."});
+  if(f.ias>p.vmax+100){f.status="lost";f.crash=true;f.endReason="Разрушение конструкции в воздухе";e.push({k:"crit",t:"КОНСТРУКЦИЯ РАЗРУШЕНА — скорость за пределом!"});}}
+ if(f.status==="flying"&&f.alt>p.ceiling){f.alt-=200;dmgAll(f,1*dmgMul(f));
+  if(thr(f,"ceil",3))e.push({k:"warn",t:"Потолок борта превышен — тяга падает, снижайтесь [2]."});}
+ const cap=thrustCap(f);
+ if(f.ias>cap)f.ias=Math.max(cap,f.ias-25);
+ const dead=f.engines.filter(h=>h<=0).length;
+ if(dead>0&&dead<f.engines.length){const di=f.engines.findIndex(h=>h<=0);
+  f.heading=norm360(f.heading+(di===0?2.2:-2.2));
+  if(thr(f,"yaw",3))e.push({k:"warn",t:"Рыскание из-за отказа двигателя — компенсируйте [7]."});}
+ if(f.fire>0){dmgEngine(f,f.fireEng,8*dmgMul(f));
+  if(f.ias>450||f.alt>5000)dmgEngine(f,f.fireEng,6*dmgMul(f));
+  const hpNow=f.engines[f.fireEng];
+  f.fire-=(f.ias<=420&&f.alt<=4500)?2:1;
+  if(f.fire<=0)e.push({k:"good",t:"Пожар двигателя "+(f.fireEng+1)+" потушен."});
+  else if(hpNow<=0&&thr(f,"firedead",99))e.push({k:"crit",t:"Двигатель "+(f.fireEng+1)+" выгорел полностью."});
+  else e.push({k:"crit",t:"Пожар: двигатель "+(f.fireEng+1)+" −8%. Осталось "+f.fire+" ход(а)."});}
+ if(f.pressure>0){
+  if(f.alt<=4500){f.pressure=0;e.push({k:"good",t:"Давление в норме — разгерметизация устранена."});}
+  else{f.pressure--;if(f.pressure<=0){dmgAll(f,12*dmgMul(f));e.push({k:"crit",t:"Кислород кончился! Аварийные нагрузки −12% всем системам."});}
+   else e.push({k:"crit",t:"Разгерметизация: ниже 4500 м! Осталось "+f.pressure+" ход(а)."});}}
+ let gv={vx:0,vy:0,gs:0};
+ if(f.status==="flying"){
+  gv=groundVec(f);
+  f.x+=gv.vx/60;f.y+=gv.vy/60;f.distance+=gv.gs/60;
+  f.stats.maxAlt=Math.max(f.stats.maxAlt,f.alt);
+  let bf=0.5+0.6*Math.pow(f.ias/p.cruise,2);
+  if(ar.climb>0)bf+=.35;if(ar.climb<0)bf-=.12;
+  if(f.heater)bf+=.18;
+  bf+=f.icing/100*.4;
+  bf*=1+(100-avgHp(f))/140;
+  if(dead>0&&dead<f.engines.length)bf*=1.2;
+  if(f.leak>0)bf*=1.6;
+  if(f.mods.includes("realism"))bf*=1.35;
+  if(f.mods.includes("heavy"))bf*=1.15;
+  if(f.mods.includes("hardcore"))bf*=1.1;
+  bf*=DIFF[f.difficulty].burn;
+  const burn=p.burn*bf;
+  const prevPct=f.fuel/f.fuelCap;
+  f.fuel=Math.max(0,f.fuel-burn);f.stats.fuelUsed+=burn;
+  const pct=f.fuel/f.fuelCap;
+  if(prevPct>.25&&pct<=.25)e.push({k:"warn",t:"Запас топлива 25%. Планируйте посадку или дозаправку (A)."});
+  if(prevPct>.1&&pct<=.1)e.push({k:"crit",t:"ТОПЛИВО 10%! Последние литры."});
+  if(f.leak>0)f.leak--;
+  const wp=activeWp(f);const wd=Math.hypot(wp.x-f.x,wp.y-f.y);
+  const isLast=f.route.wpIndex>=f.route.waypoints.length-1;
+  if(wd<8){
+   if(isLast&&f.route.dest&&f.mode!=="endless"){
+    if(!f.flags.destHint){f.flags.destHint=true;e.push({k:"good",t:"Аэродром назначения под вами! Снижение [2], затем посадка [6]."});}
+   }else{f.route.wpIndex++;f.wpPassed++;e.push({k:"good",t:"Маяк "+f.wpPassed+" пройден (+120 очков)."});
+    if(f.mode==="endless")extendWaypoints(f);}
+  }
+  const ax=f.x+gv.vx/60*2,ay=f.y+gv.vy/60*2;
+  const at=terrainAt(f,ax,ay),ae=elevOf(at);
+  if(ae>100&&ae+250>f.alt&&thr(f,"ahead",2))
+   e.push({k:"warn",t:"ВПЕРЕДИ "+TERR[at].name.toUpperCase()+" ("+fmt(ae)+" м) — набирайте [3] или обходите [9]!"});
+  const ap=airportNear(f,f.x,f.y);
+  if(ap&&ap.d<=6&&thr(f,"aphint",4))
+   e.push({k:"info",t:"Аэродром рядом: выс ≤300, скр "+Math.round(st+5)+"–"+p.landMax+", верт ≥−700 → [6]."});
+  if(!f.noEvents){
+   const prob=.15*DIFF[f.difficulty].evt*(f.mods.includes("vintage")?1.5:1)*(f.mods.includes("hardcore")?1.2:1);
+   if(rnd(f)<prob){const pool=EVTS.filter(x=>x.can(f));if(pool.length)pickW(rnd(f),pool).run(f,e);}
+  }
+  if(f.objective.survive&&f.turn>=f.objective.survive){f.status="won";f.endReason="Учебное задание выполнено: "+f.objective.survive+" ходов в воздухе";f.landingQuality=.7;}
+  if(f.status==="flying"&&f.objective.deadline&&f.turn>f.objective.deadline){f.status="failed";f.endReason="Срок задания сорван";}
+  if(f.status==="flying"){
+   const t=terrainAt(f,f.x,f.y),el=elevOf(t);
+   if(f.alt<=el){f.alt=Math.max(0,f.alt);f.status="lost";f.crash=true;
+    f.endReason=el>100?"Столкновение с рельефом ("+TERR[t].name+")":"Падение — высота потеряна";
+    e.push({k:"crit",t:"ЗЕМЛЯ. "+f.endReason+"."});}
+   else if(f.fuel<=0){f.status="lost";f.endReason="Полная выработка топлива";e.push({k:"crit",t:"БАКИ ПУСТЫ. Двигатели встали."});}
+   else if(f.engines.every(h=>h<=0)){f.status="lost";f.endReason="Полный отказ двигателей";e.push({k:"crit",t:"ВСЕ ДВИГАТЕЛИ ОТКАЗАЛИ."});}
+  }
+ }
+ f.vs=clamp(f.alt-prevAlt,-9999,9999);
+ return {events:e,ended:f.status!=="flying"};
+}
+function fuelEstimate(f){
+ const p=PLANES[f.planeId];
+ let bf=0.5+0.6*Math.pow(f.ias/p.cruise,2);
+ if(f.heater)bf+=.18;
+ bf+=f.icing/100*.4;
+ bf*=1+(100-avgHp(f))/140;
+ const dead=f.engines.filter(h=>h<=0).length;
+ if(dead>0&&dead<f.engines.length)bf*=1.2;
+ if(f.leak>0)bf*=1.6;
+ if(f.mods.includes("realism"))bf*=1.35;
+ if(f.mods.includes("heavy"))bf*=1.15;
+ if(f.mods.includes("hardcore"))bf*=1.1;
+ bf*=DIFF[f.difficulty].burn;
+ const burn=p.burn*bf;
+ return burn>0?f.fuel/burn:999;
+}
+function computeScore(f,outcome){
+ const base=Math.round(f.distance*10);
+ const wp=f.wpPassed*120;
+ let land=0;
+ if(outcome==="won")land=600+Math.round(f.fuel/f.fuelCap*300)+Math.round(avgHp(f)*2)+Math.round(f.landingQuality*300);
+ else if(outcome==="survived")land=150;
+ const mult=modMult(f.mods)*DIFF[f.difficulty].score;
+ const score=Math.round((base+wp+land)*mult);
+ return {score,credits:Math.floor(score/22),xp:Math.floor(score/9),base,wp,land,mult};
+}
+function mapData(f){
+ const cols=27,rows=13,cx=13,cy=6;
+ const cellKm=Math.min(9,Math.max(2,2+Math.floor(f.alt/1200)));
+ let vis=99;
+ if(f.weather.type==="fog")vis=4;else if(f.mods.includes("night"))vis=6;
+ if(f.mods.includes("fogwar"))vis=Math.min(vis,5);
+ const wp=activeWp(f);
+ const cells=[];
+ for(let r=0;r<rows;r++){const row=[];
+  for(let c=0;c<cols;c++){
+   const wx=f.x+(c-cx)*cellKm,wy=f.y+(cy-r)*cellKm;
+   const dist=Math.hypot(c-cx,r-cy);
+   let ch,cls;
+   if(dist>vis){ch="░";cls="m-fog";}
+   else{
+    const t=terrainAt(f,wx,wy);
+    let storm=false;
+    for(const s of f.storms){if(Math.hypot(s.x-wx,s.y-wy)<s.r){storm=true;break;}}
+    if(storm){ch="!";cls="m-s";}
+    else{ch=TERR[t].ch;cls=TERR[t].cls;}
+    if(wp&&Math.abs(wx-wp.x)<cellKm/2&&Math.abs(wy-wp.y)<cellKm/2&&ch!=="A"&&ch!=="!"){ch="*";cls="m-wp";}
+   }
+   row.push({ch,cls});
+  }cells.push(row);}
+ const arrows=["↑","↗","→","↘","↓","↙","←","↖"];
+ cells[cy][cx]={ch:arrows[Math.round(norm360(f.heading)/45)%8],cls:"m-plane"};
+ if(wp){const dc=Math.round((wp.x-f.x)/cellKm),dr=Math.round((f.y-wp.y)/cellKm);
+  if(Math.abs(dc)>cx||Math.abs(dr)>cy){
+   const sc=Math.min(1,cx/Math.max(1,Math.abs(dc)),cy/Math.max(1,Math.abs(dr)));
+   const ec=clamp(Math.round(cx+dc*sc),0,cols-1),er=clamp(Math.round(cy-dr*sc),0,rows-1);
+   if(!(ec===cx&&er===cy))cells[er][ec]={ch:"◈",cls:"m-wp"};}}
+ return {cells,cellKm,vis,cols,rows};
+}
+function genOffers(seed){
+ const r=mulberry(seed);const offers=[];
+ for(let i=0;i<3;i++){
+  let a=Math.floor(r()*CITIES.length),b=Math.floor(r()*CITIES.length);
+  if(b===a)b=(b+1)%CITIES.length;
+  const km=220+Math.floor(r()*880);
+  const sev=Math.round(r()*100)/100;
+  offers.push({from:CITIES[a],to:CITIES[b],km,pay:Math.round(km*(1.1+r()*.9)),cargo:CARGO[Math.floor(r()*CARGO.length)],severity:sev,code:"REQ-"+(100+Math.floor(r()*900))});
+ }
+ return offers;
+}
+function awardAchievements(m,f,outcome){
+ const list=[];
+ for(const a of ACH){
+  if(m.ach[a.id])continue;
+  let ok=false;try{ok=a.chk(f,m,outcome);}catch(e){ok=false;}
+  if(ok){m.ach[a.id]=Date.now();m.credits+=a.cr;m.stats.creditsEarned+=a.cr;list.push(a);}
+ }
+ return list;
+}
+/* ═══════════════ ТЕСТЫ ═══════════════ */
+function mkTest(over){
+ const cfg=Object.assign({mode:"campaign",missionId:2,seed:12345,planeId:"c172",mods:[],difficulty:"pilot"},over||{});
+ const f=createFlight(cfg);f.noEvents=true;return f;
+}
+function assert(c,msg){if(!c)throw new Error(msg||"assert");}
+function near(a,b,eps,msg){if(Math.abs(a-b)>eps)throw new Error((msg||"near")+": "+a+" vs "+b);}
+function findTerrain(f,t,x0,x1,y0,y1){
+ const i0=Math.floor(x0/6),i1=Math.ceil(x1/6),j0=Math.floor(y0/6),j1=Math.ceil(y1/6);
+ for(let ix=i0;ix<i1;ix++)for(let iy=j0;iy<j1;iy++){
+  const x=ix*6+3,y=iy*6+3;
+  if(terrainAt(f,x,y)===t&&!airportNear(f,x,y))return {x,y};}
+ return null;
+}
+function findReserve(f){
+ for(let ix=0;ix<90;ix++)for(let iy=-25;iy<25;iy++){
+  if(h2(ix,iy,f.seed+31)>0.986)return {x:ix*12+6,y:iy*12+6};}
+ return null;
+}
+const TESTS=[
+ ["ГСЧ: детерминизм сида",()=>{const a=mkTest(),b=mkTest();for(let i=0;i<20;i++)assert(rnd(a)===rnd(b),"seq");}],
+ ["ГСЧ: диапазон [0,1)",()=>{const f=mkTest();for(let i=0;i<1000;i++){const v=rnd(f);assert(v>=0&&v<1,"range");}}],
+ ["Рельеф: детерминизм",()=>{const a=mkTest(),b=mkTest();assert(terrainAt(a,12.3,-4.5)===terrainAt(a,12.3,-4.5),"same");assert(terrainAt(a,12.3,-4.5)===terrainAt(b,12.3,-4.5),"seed");}],
+ ["Рельеф: допустимые типы",()=>{const f=mkTest();for(let i=0;i<200;i++){const t=terrainAt(f,i*7.3,-i*3.1);assert(TERR[t],"type "+t);}}],
+ ["Аэродромы: выравнивание",()=>{const f=mkTest();assert(terrainAt(f,0,0)==="A","origin");assert(terrainAt(f,f.route.dest.x,f.route.dest.y)==="A","dest");}],
+ ["Топливо: расход > 0",()=>{const f=mkTest();stepTurn(f,{type:1});assert(f.stats.fuelUsed>0,"burn");}],
+ ["Топливо: набор дороже снижения",()=>{const a=mkTest(),b=mkTest();stepTurn(a,{type:3});stepTurn(b,{type:2});assert(a.stats.fuelUsed>b.stats.fuelUsed,"climb>desc");}],
+ ["Топливо: кламп и поражение",()=>{const f=mkTest();f.fuel=1;stepTurn(f,{type:1});assert(f.fuel>=0&&f.fuel<=f.fuelCap,"clamp");assert(f.status==="lost"&&f.endReason.includes("топлив"),"loss");}],
+ ["Сваливание: просадка",()=>{const f=mkTest({missionId:1});f.alt=3000;f.ias=stallSpeed(f)-30;stepTurn(f,{type:1});assert(f.vs<=-300,"sink "+f.vs);}],
+ ["Превышение: урон двигателям",()=>{const f=mkTest();f.ias=PLANES.c172.vmax+30;stepTurn(f,{type:1});assert(f.engines[0]<100,"dmg");}],
+ ["Высота ≤ 0: крушение",()=>{const f=mkTest();f.alt=100;stepTurn(f,{type:2});assert(f.status==="lost"&&f.crash,"crash");assert(f.alt===0,"alt0");}],
+ ["Отказ всех двигателей: поражение",()=>{const f=mkTest();f.engines=[0];stepTurn(f,{type:1});assert(f.status==="lost"&&f.endReason.includes("двигател"),"eng");}],
+ ["Посадка на полосе: победа",()=>{const f=mkTest();f.x=f.route.dest.x;f.y=f.route.dest.y;f.alt=200;f.ias=stallSpeed(f)+40;f.vs=-200;const r=stepTurn(f,{type:6});assert(r.ended&&f.status==="won","won "+f.status+" "+f.endReason);}],
+ ["Посадка: горы опасны",()=>{const f=mkTest();const c=findTerrain(f,"mount",300,900,300,900);assert(c,"find mount");f.x=c.x;f.y=c.y;f.alt=150;f.ias=stallSpeed(f)+30;const ev=evalLanding(f,-200);assert(ev.p<=0.1,"p "+ev.p);}],
+ ["Посадка: вода vs равнина",()=>{const f=mkTest();const w=findTerrain(f,"water",300,900,300,900),p=findTerrain(f,"plain",300,900,300,900);assert(w&&p,"find");f.alt=150;f.ias=stallSpeed(f)+30;f.x=w.x;f.y=w.y;const ew=evalLanding(f,-200);f.x=p.x;f.y=p.y;const ep=evalLanding(f,-200);assert(ew.p<=0.2,"water "+ew.p);assert(ep.p>=0.6,"plain "+ep.p);}],
+ ["Ветер: путевая скорость",()=>{const f=mkTest();f.heading=90;f.ias=400;f.weather={type:"clear",windDir:90,windSpd:20,temp:0,storm:null};const gv=groundVec(f);near(gv.gs,400+20*1.852,0.5,"gs");}],
+ ["Курс: нормализация 350+45=35",()=>{const f=mkTest();f.heading=350;stepTurn(f,{type:9,delta:45});near(f.heading,35,0.001,"hdg");}],
+ ["Радар: размеры и центр",()=>{const f=mkTest();const m=mapData(f);assert(m.rows===13&&m.cols===27,"dims");assert(m.cells[6][13].cls==="m-plane","plane");}],
+ ["Радар: туман скрывает",()=>{const f=mkTest();f.forceWeather={type:"fog",until:9};f.weather=weatherAt(f);let m=mapData(f);assert(m.cells.some(r=>r.some(c=>c.ch==="░")),"fog");f.forceWeather={type:"clear",until:9};f.weather=weatherAt(f);m=mapData(f);assert(!m.cells.some(r=>r.some(c=>c.ch==="░")),"clear");}],
+ ["Лёд: накопление на холоде",()=>{const f=mkTest();f.alt=3000;f.forceWeather={type:"ice",until:9};stepTurn(f,{type:1});assert(f.icing>0,"ice "+f.icing);}],
+ ["Обогрев: тает лёд, ест топливо",()=>{const a=mkTest(),b=mkTest();a.alt=b.alt=3000;a.forceWeather=b.forceWeather={type:"ice",until:9};a.heater=true;stepTurn(a,{type:1});stepTurn(b,{type:1});assert(a.icing<b.icing,"melt");assert(a.stats.fuelUsed>b.stats.fuelUsed,"fuel");}],
+ ["Турбулентность: устойчивость 50 ходов",()=>{const f=mkTest();f.forceWeather={type:"turb",until:99};for(let i=0;i<50&&f.status==="flying";i++){stepTurn(f,{type:1});assert(isFinite(f.alt)&&isFinite(f.ias)&&f.engines.every(h=>h>=0),"nan");}}],
+ ["Моды: множители перемножаются",()=>{near(modMult(["realism","stormfront"]),1.25*1.3,1e-9,"mult");}],
+ ["Сохранение: снапшот идентичен",()=>{const a=mkTest();const b=JSON.parse(JSON.stringify(a));stepTurn(a,{type:1});stepTurn(b,{type:1});assert(a.fuel===b.fuel&&a.alt===b.alt&&a.x===b.x&&a.rngState===b.rngState,"roundtrip");}],
+ ["Ранги: пороги монотонны",()=>{for(let i=1;i<RANKS.length;i++)assert(RANKS[i].xp>RANKS[i-1].xp,"rank");}],
+ ["Достижения: без двойной выдачи",()=>{const m=defMeta();m.stats.flights=1;const f=mkTest();const l1=awardAchievements(m,f,"won");assert(l1.length>0,"award");const c1=m.credits;const l2=awardAchievements(m,f,"won");assert(l2.length===0&&m.credits===c1,"idempotent");}],
+ ["Контракты: детерминизм и диапазоны",()=>{const a=genOffers(777),b=genOffers(777);assert(JSON.stringify(a)===JSON.stringify(b),"det");for(const o of a){assert(o.km>=220&&o.km<=1100,"km");assert(o.pay>0,"pay");assert(o.from!==o.to,"cities");}}],
+ ["Рейс дня: сид стабилен",()=>{assert(seedForDate("2026-12-15")===seedForDate("2026-12-15"),"same");assert(seedForDate("2026-12-15")!==seedForDate("2026-12-16"),"diff");}],
+ ["Миссии: 30 валидных определений",()=>{assert(MISSIONS.length===30,"count");for(const m of MISSIONS){assert(m.km>0&&m.ch>=1&&m.ch<=5,"m"+m.id);let s=0;for(const p of m.profile.weights)s+=p[1];assert(s>0,"weights");}}],
+ ["Фазз: 3 сида × 250 случайных ходов",()=>{
+  for(const seed of [1,999,424242]){let f=createFlight({mode:"endless",seed,planeId:"dc3",mods:["stormfront","vintage"],difficulty:"ace"});
+   const r=mulberry(seed);
+   for(let i=0;i<250;i++){
+    if(f.status!=="flying"){f=createFlight({mode:"endless",seed:seed+i,planeId:"dc3",mods:[],difficulty:"pilot"});}
+    const t=1+Math.floor(r()*9);const a=t===9?{type:9,delta:[-45,-15,15,45][Math.floor(r()*4)]}:{type:t};
+    stepTurn(f,a);
+    assert(isFinite(f.x)&&isFinite(f.y)&&isFinite(f.distance)&&isFinite(f.fuel)&&isFinite(f.alt),"finite");
+    if(f.status==="flying"){assert(f.alt>0&&f.fuel>0&&f.engines.some(h=>h>0),"alive inv");
+     assert(f.ias>=60&&f.heading>=0&&f.heading<360&&f.icing>=0&&f.icing<=100,"bounds");}
+   }};}],
+ ["Посадка: вероятность в [0,1]",()=>{const f=mkTest();for(const t of ["plain","hills","mount","forest","water","city","desert"]){const c=findTerrain(f,t,300,900,300,900);if(!c)continue;f.x=c.x;f.y=c.y;f.alt=150;f.ias=150;const ev=evalLanding(f,-200);assert(ev.p>=0&&ev.p<=1,"p "+t);}}],
+ ["Свободный полёт: дозаправка на A",()=>{const f=createFlight({mode:"endless",seed:12345,planeId:"c172",mods:[],difficulty:"pilot"});f.noEvents=true;
+  const ap=findReserve(f);assert(ap,"find ap");f.x=ap.x;f.y=ap.y;f.alt=200;f.ias=stallSpeed(f)+40;f.fuel=f.fuelCap*.3;
+  stepTurn(f,{type:6});assert(f.status==="flying"&&f.refuels===1&&f.fuel>f.fuelCap*.95,"refuel "+f.status+" "+f.fuel);}],
+ ["Конец игры: ход не дублируется",()=>{const f=mkTest();f.fuel=.5;stepTurn(f,{type:1});assert(f.status==="lost","lost");const t=f.turn;const r=stepTurn(f,{type:1});assert(r.ended&&f.turn===t,"once");}],
+ ["Ход и дистанция согласованы",()=>{const f=mkTest({missionId:1});const d0=f.distance;stepTurn(f,{type:1});const gv=groundVec(f);near(f.distance-d0,gv.gs/60,0.01,"dist");assert(f.turn===1,"turn");}],
+ ["Маяк: засчитывается проход",()=>{const f=mkTest();const wp=f.route.waypoints[0];f.x=wp.x-1;f.y=wp.y;stepTurn(f,{type:1});assert(f.route.wpIndex===1&&f.wpPassed===1,"wp");}],
+ ["Учебная цель: победа за N ходов",()=>{const f=mkTest({missionId:1});f.turn=19;stepTurn(f,{type:1});assert(f.status==="won","survive win");}],
+ ["Контракт: дедлайн срывается",()=>{const f=createFlight({mode:"contract",seed:5,planeId:"c172",mods:[],difficulty:"pilot",contract:{from:"A",to:"B",km:300,pay:500,cargo:"почта",severity:.3,turns:40,code:"T"}});f.noEvents=true;f.turn=40;stepTurn(f,{type:1});assert(f.status==="failed","deadline");}],
+ ["Рельеф: столкновение с горой",()=>{const f=mkTest();const c=findTerrain(f,"mount",300,900,300,900);assert(c,"mount");
+  f.x=c.x;f.y=c.y;f.ias=120;f.alt=2900;stepTurn(f,{type:1});assert(f.status==="lost","hit");
+  const g=mkTest();g.x=c.x;g.y=c.y;g.ias=120;g.alt=3600;stepTurn(g,{type:1});assert(g.status==="flying","clear");}],
+ ["Рамки: выравнивание box()",()=>{const b=box(["a","bbbb","cc"]).split("\n");const w=b[0].length;assert(b.every(l=>l.length===w),"align");}],
+ ["Скорость: разрушение за пределом",()=>{const f=mkTest();f.ias=PLANES.c172.vmax+110;stepTurn(f,{type:1});assert(f.status==="lost"&&f.endReason.includes("Разрушение"),"structural");}],
+ ["Сценарий: отказы не ломают борт",()=>{
+  const a=mkTest({missionId:17,planeId:"c172"});a.forceWeather={type:"clear",until:99};
+  for(let i=0;i<6&&a.status==="flying";i++)stepTurn(a,{type:1});
+  assert(a.engines.length===1&&a.engines.every(isFinite),"single");assert(a.status==="lost","single loss");
+  const b=mkTest({missionId:17,planeId:"dc3"});b.forceWeather={type:"clear",until:99};
+  for(let i=0;i<21&&b.status==="flying";i++){stepTurn(b,{type:1});if(b.status==="flying")b.alt=5500;}
+  assert(b.engines.length===2&&b.engines.every(isFinite),"twin");
+  assert(b.engines[0]===0&&b.engines[1]===45,"script dmg "+b.engines);
+  assert(b.status==="flying","alive "+b.status+" "+b.endReason);}],
+ ["Урон: индекс вне диапазона безопасен",()=>{const f=mkTest();dmgEngine(f,5,50);dmgEngine(f,-1,50);assert(f.engines.length===1&&f.engines[0]===100,"noop");}],
+ ["Посадка: вертикальная скорость решает",()=>{
+  const f=mkTest();f.x=f.route.dest.x;f.y=f.route.dest.y;f.alt=200;f.ias=stallSpeed(f)+40;
+  assert(evalLanding(f,-100).p===1,"soft p1");near(evalLanding(f,-800).p,0.25,1e-9,"hard p .25");
+  f.vs=-800;const probe=clone(f);const roll=rnd(probe);const expect=roll<0.25?"won":"lost";
+  stepTurn(f,{type:6});assert(f.status===expect,"wiring "+f.status+" vs "+expect);}],
+ ["Медицина: срок не продлевается",()=>{
+  const f=createFlight({mode:"contract",seed:7,planeId:"c172",mods:[],difficulty:"pilot",contract:{from:"A",to:"B",km:300,pay:500,cargo:"почта",severity:.3,turns:40,code:"T"}});
+  f.turn=30;const med=EVTS.find(e=>e.id==="medical");assert(med&&med.can(f),"can");
+  med.run(f,[]);assert(f.objective.deadline===40,"min "+f.objective.deadline);}],
+ ["Посадка: запасной не считается целью",()=>{
+  const f=createFlight({mode:"campaign",missionId:19,seed:12345,planeId:"c172",mods:[],difficulty:"pilot"});
+  f.noEvents=true;const ap=findReserve(f);assert(ap,"reserve");
+  f.x=ap.x;f.y=ap.y;f.alt=200;f.ias=stallSpeed(f)+40;f.vs=0;
+  f.route.dest={x:ap.x+2.8,y:ap.y};
+  stepTurn(f,{type:6});
+  assert(f.status==="flying"&&f.refuels===1,"must refuel, got "+f.status+" "+f.endReason);}],
+ ["Сохранение: валидация снапшота",()=>{
+  const f=mkTest();assert(validateFlight(f),"valid");
+  const b1=clone(f);b1.engines=[NaN];assert(!validateFlight(b1),"nan");
+  const b2=clone(f);b2.planeId="xx";assert(!validateFlight(b2),"plane");
+  const b3=clone(f);b3.route.waypoints=[];assert(!validateFlight(b3),"route");
+  const b4=clone(f);b4.weather.type="???";assert(!validateFlight(b4),"wx");
+  const b5=clone(f);b5.status="lost";assert(!validateFlight(b5),"status");
+  const b6=clone(f);b6.fuelCap=0;assert(!validateFlight(b6),"cap");}]
+];
+function runTests(){
+ const t0=performance.now();const results=[];let pass=0;
+ for(const [name,fn] of TESTS){
+  const s=performance.now();let ok=true,err="";
+  try{fn();}catch(ex){ok=false;err=ex.message;}
+  if(ok)pass++;
+  results.push({name,ok,err,ms:performance.now()-s});
+ }
+ return {pass,total:TESTS.length,ms:performance.now()-t0,results};
+}
+/* ═══════════════ UI ═══════════════ */
+const $=id=>document.getElementById(id);
+const out=$("out"),term=$("term"),cmd=$("cmd"),keys=$("keys"),hint=$("hint"),strip=$("strip");
+let SCREEN="boot",OPTS=[],MULTI=false,FLIGHT=null,LASTCFG=null,curChapter=1,curMission=null,hangarBack="menu",helpBack="menu",bootSkip=false,typing=false;
+const hist=[];let histIdx=-1;
+const ANAMES={1:"СТАБИЛИЗАЦИЯ",2:"СНИЖЕНИЕ",3:"НАБОР ВЫСОТЫ",4:"ТЯГА +",5:"ТЯГА −",6:"ПОСАДКА",7:"КОМПЕНСАЦИЯ ВЕТРА",8:"ОБОГРЕВ",9:"СМЕНА КУРСА"};
+function print(html,cls,delay){
+ const d=document.createElement("div");d.className="blk "+(cls||"");
+ if(delay)d.style.animationDelay=delay+"ms";
+ d.innerHTML=html;out.appendChild(d);
+ while(out.children.length>420)out.removeChild(out.firstChild);
+ requestAnimationFrame(()=>{term.scrollTop=term.scrollHeight;});
+ return d;
+}
+function printPre(txt,cls,delay){return print("<pre>"+txt+"</pre>",cls,delay);}
+function hr(title){const t="── "+title+" ";printPre('<span class="dim">'+t+"─".repeat(Math.max(4,64-t.length))+"</span>");}
+function echo(s){print('<span class="dim">PILOT▸ '+esc(s)+"</span>");}
+function err(s){print('<span class="crit">✖ '+esc(s)+"</span>");AU.warnS();}
+function evtLine(ev){const ic={info:"·",warn:"▲",crit:"✖",good:"✔",sys:"≡"}[ev.k]||"·";print('<div class="evt '+ev.k+'">'+ic+" "+esc(ev.t)+"</div>");}
+function banner(text,cls){printPre('<span class="'+cls+' banner">'+esc(box([text]))+"</span>");}
+function syncStrip(){
+ const inFlight=FLIGHT&&FLIGHT.status==="flying"&&["flight","course","abort","help"].indexOf(SCREEN)>=0;
+ if(!inFlight){strip.classList.add("hide");strip.innerHTML="";return;}
+ const f=FLIGHT,p=PLANES[f.planeId];
+ const pct=f.fuel/f.fuelCap,hp=avgHp(f),st=stallSpeed(f);
+ const wp=activeWp(f),wd=Math.hypot(wp.x-f.x,wp.y-f.y),b=bearing(wp.x-f.x,wp.y-f.y);
+ const destD=f.route.dest?Math.hypot(f.route.dest.x-f.x,f.route.dest.y-f.y):null;
+ const it=(l,v,c)=>'<span class="si"><i>'+l+'</i><b class="'+(c||"")+'">'+v+"</b></span>";
+ let h="";
+ h+=it("ХОД",f.turn);
+ h+=it("ВЫС",fmt(f.alt)+" м",f.alt<500?"crit":"");
+ h+=it("СКР",Math.round(f.ias),(f.ias<st||f.ias>p.vmax)?"crit":"");
+ h+=it("ТОПЛ",Math.round(pct*100)+"%",pct>.5?"ok":pct>.25?"warn":"crit");
+ h+=it("ДВИГ",Math.round(hp)+"%",hp>=70?"ok":hp>=35?"warn":"crit");
+ h+=it("ЛЁД",Math.round(f.icing)+"%",f.icing>=60?"crit":f.icing>=25?"warn":"");
+ h+=it("КУРС",padS(Math.round(f.heading),3)+"°");
+ h+=it(destD!==null?"ЦЕЛЬ":"МАЯК",destD!==null?fmt(destD)+" км":Math.round(b)+"° / "+fmt(wd)+" км","gold");
+ if(f.objective.deadline)h+=it("СРОК",f.turn+"/"+f.objective.deadline,f.turn>f.objective.deadline-6?"crit":"warn");
+ if(f.objective.survive)h+=it("ЗАДАНИЕ",f.turn+"/"+f.objective.survive,"gold");
+ const ap=airportNear(f,f.x,f.y);
+ if(ap&&ap.d<=6){
+  const c1=f.alt<=300,c2=f.ias>=st+5&&f.ias<=p.landMax,c3=f.vs>=-700;
+  h+=it("ПОСАДКА",(c1?"✓":"✗")+(c2?"✓":"✗")+(c3?"✓":"✗"),(c1&&c2&&c3)?"ok":"warn");
+ }
+ const tags=[];
+ if(f.ias<st)tags.push(["СРЫВ","crit"]);
+ if(f.ias>p.vmax)tags.push(["ПРЕВЫШ.","crit"]);
+ if(f.fire>0)tags.push(["ПОЖАР","crit"]);
+ if(f.pressure>0)tags.push(["РАЗГЕРМ.","crit"]);
+ if(f.leak>0)tags.push(["УТЕЧКА","warn"]);
+ if(f.engines.some(x=>x<=0))tags.push(["ОТКАЗ ДВ","crit"]);
+ if(f.icing>=60)tags.push(["ЛЁД","warn"]);
+ if(tags.length)h+='<span class="st-tags">'+tags.map(t=>'<span class="tag '+t[1]+'">'+t[0]+"</span>").join("")+"</span>";
+ strip.innerHTML=h;strip.classList.remove("hide");
+}
+function setOpts(opts,multi,hintTxt){
+ OPTS=opts;MULTI=!!multi;keys.innerHTML="";
+ for(const o of opts){
+  const b=document.createElement("button");b.type="button";b.className="key"+(o.cls?" "+o.cls:"")+(o.dis?" dis":"");
+  b.innerHTML="<b>"+esc(o.k)+"</b>"+esc(o.label);
+  b.addEventListener("mousedown",e=>e.preventDefault());
+  b.addEventListener("click",()=>{AU.ensure();AU.tick();echo(o.k);o.fn();cmd.focus({preventScroll:true});});
+  keys.appendChild(b);
+ }
+ hint.textContent=hintTxt||(multi?"номер + Enter":"цифра = действие");
+ syncStrip();
+}
+function flash(cls){const f=$("flash");f.className="";void f.offsetWidth;f.className=cls;setTimeout(()=>{f.className="";},450);}
+function shake(){const a=$("app");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");setTimeout(()=>a.classList.remove("shake"),350);}
+function updateTop(){
+ const r=rankOf(META.xp);
+ $("badge").textContent="✦ "+RANKS[r].name+" · "+fmt(META.credits)+" cr · налёт "+fmt(META.stats.totalKm)+" км";
+ $("bSound").textContent=META.settings.sound?"🔊 ЗВУК":"🔇 ЗВУК";
+ $("bSound").classList.toggle("off",!META.settings.sound);
+ $("bCrt").classList.toggle("off",!META.settings.crt);
+}
+function applySettings(){
+ document.body.dataset.theme=META.settings.theme;
+ document.body.classList.toggle("crt",META.settings.crt);
+ AU.vol();updateTop();
+}
+function instHTML(f){
+ const p=PLANES[f.planeId];const st=stallSpeed(f);
+ const gv=groundVec(f);
+ const pct=f.fuel/f.fuelCap;
+ const fuelCls=pct>.5?"ok":pct>.25?"warn":"crit";
+ const t=terrainAt(f,f.x,f.y);
+ const headComp=f.weather.windSpd*Math.cos(rad(f.weather.windDir-f.heading));
+ const windTxt=Math.abs(headComp)<2?"боковой":(headComp>0?"попутный "+Math.round(headComp):"встречный "+Math.round(-headComp))+" уз";
+ const engParts=f.engines.map((h,i)=>{
+  const w=h>=70?["ОК","ok"]:h>=35?["ПОВР","warn"]:h>0?["КРИТ","crit"]:["ОТКАЗ","crit"];
+  return "Д"+(i+1)+":"+padS(Math.round(h),3)+"% "+S(w[1],w[0]);});
+ const wp=activeWp(f);
+ const b=bearing(wp.x-f.x,wp.y-f.y),wd=Math.hypot(wp.x-f.x,wp.y-f.y);
+ const destD=f.route.dest?Math.hypot(f.route.dest.x-f.x,f.route.dest.y-f.y):null;
+ const est=fuelEstimate(f);
+ const L=[];
+ L.push("ВЫСОТА   "+padS(fmt(f.alt),6)+" м │"+padS(fmt(f.alt*3.28084),7)+" ft  VS "+S(f.vs<-600?"warn":"dim",padS(sgn(f.vs),5)));
+ L.push("СКОРОСТЬ "+padS(Math.round(f.ias),6)+" км/ч │"+padS(Math.round(f.ias/1.852),4)+" уз  ЗЕМЛЯ "+S("hi",padS(Math.round(gv.gs),4)));
+ L.push("ТОПЛИВО  "+S(fuelCls,bar(pct))+" "+S(fuelCls,padS(Math.round(pct*100),3)+"%")+"  "+padS(fmt(f.fuel),6)+" кг");
+ L.push("ЗАПАС    ~"+padS(Math.floor(est),4)+" ходов · ~"+fmt(est*gv.gs/60)+" км");
+ L.push("ДВИГ     "+engParts.join("  ")+"  ТЯГА "+S(avgHp(f)>60?"ok":"warn",Math.round(avgHp(f))+"%"));
+ L.push("ЛЁД      "+S(f.icing>=60?"crit":f.icing>=25?"warn":"info",bar(f.icing/100))+" "+padS(Math.round(f.icing),3)+"%   ОБОГРЕВ "+S(f.heater?"warn":"dim",f.heater?"ВКЛ ":"ВЫКЛ"));
+ L.push("ПОГОДА   "+S(WX[f.weather.type].cls,padE(WX[f.weather.type].name,16))+"ТЕМП "+S(f.weather.temp<=0?"info":"ok",sgn(f.weather.temp)+"°C"));
+ L.push("ВЕТЕР    "+padS(Math.round(f.weather.windDir),3)+"° /"+padS(Math.round(f.weather.windSpd),3)+" уз  "+S(headComp<-10?"warn":"dim",windTxt));
+ L.push("ЗЕМЛЯ    "+S("sand",padE(TERR[t].name+" ("+fmt(TERR[t].elev)+" м)",18))+"КУРС "+S("hi",padS(Math.round(f.heading),3)+"°"));
+ L.push("МАЯК     "+S("gold",padS(Math.round(b),3)+"° /"+padS(Math.round(wd),4)+" км")+(destD!==null?"  ЦЕЛЬ "+S("gold",fmt(destD)+" км"):"  ЦЕЛЬ ∞ (рекорд)"));
+ if(f.objective.deadline)L.push("СРОК     ход "+S(f.turn>f.objective.deadline-6?"crit":"warn",f.turn+"/"+f.objective.deadline));
+ if(f.objective.survive)L.push("ЗАДАНИЕ  продержаться "+S("gold",f.turn+"/"+f.objective.survive+" ходов"));
+ return L.join("\n");
+}
+function mapHTML(f){
+ const m=mapData(f);
+ const lines=[];
+ lines.push(S("dim","РАДАР · 1 кл = "+m.cellKm+" км · С ↑"+(m.vis<99?" · видимость "+m.vis+" кл":"")));
+ lines.push(S("m-b","╔"+"═".repeat(m.cols)+"╗"));
+ for(const row of m.cells){
+  let s=S("m-b","║"),run="",cls=null;
+  for(const c of row){
+   if(c.cls!==cls){if(run)s+='<span class="'+cls+'">'+run+"</span>";run=c.ch;cls=c.cls;}
+   else run+=c.ch;
+  }
+  if(run)s+='<span class="'+cls+'">'+run+"</span>";
+  lines.push(s+S("m-b","║"));
+ }
+ lines.push(S("m-b","╚"+"═".repeat(m.cols)+"╝"));
+ return lines.join("\n");
+}
+function alertsHTML(f){
+ const p=PLANES[f.planeId];const tags=[];
+ if(f.ias<stallSpeed(f))tags.push(["СРЫВ","crit"]);
+ if(f.ias>p.vmax)tags.push(["ПРЕВЫШЕНИЕ","crit"]);
+ if(f.icing>=60)tags.push(["ЛЁД "+Math.round(f.icing)+"%","warn"]);
+ if(f.fire>0)tags.push(["ПОЖАР Д"+(f.fireEng+1),"crit"]);
+ if(f.leak>0)tags.push(["УТЕЧКА "+f.leak,"warn"]);
+ if(f.pressure>0)tags.push(["РАЗГЕРМЕТИЗАЦИЯ "+f.pressure,"crit"]);
+ if(f.fuel/f.fuelCap<=.25)tags.push(["ТОПЛИВО "+Math.round(f.fuel/f.fuelCap*100)+"%","crit"]);
+ if(f.engines.some(h=>h<=0))tags.push(["ОТКАЗ ДВИГ","crit"]);
+ if(f.alt<500)tags.push(["МАЛАЯ ВЫСОТА","warn"]);
+ const ap=airportNear(f,f.x,f.y);
+ let landRow="";
+ if(ap&&ap.d<=6){
+  const st=stallSpeed(f);
+  const c1=f.alt<=300,c2=f.ias>=st+5&&f.ias<=p.landMax,c3=f.vs>=-700;
+  landRow='<div class="small" style="margin-top:5px">ПОСАДКА [6]: ВЫС '+S(c1?"ok":"crit",c1?"✓":"✗")+" СКР "+S(c2?"ok":"crit",c2?"✓":"✗")+" ВЕРТ "+S(c3?"ok":"crit",c3?"✓":"✗")+' <span class="dim">('+ap.name.toLowerCase()+", "+ap.d.toFixed(1)+" км)</span></div>";
+ }
+ if(!tags.length&&!landRow)return "";
+ return '<div class="alerts">'+tags.map(t=>'<span class="tag '+t[1]+'">'+t[0]+"</span>").join("")+"</div>"+landRow;
+}
+function printHUD(){
+ const f=FLIGHT;if(!f)return;
+ const mult=modMult(f.mods)*DIFF[f.difficulty].score;
+ const head="═══ ХОД "+padS(f.turn,3)+" ═══ "+f.callsign+" · "+f.title+" ═══ ×"+mult.toFixed(2)+" ═══";
+ print('<div class="frame"><div class="fhead">'+esc(head)+'</div><div class="fbody"><pre>'+instHTML(f)+"</pre><pre>"+mapHTML(f)+'</pre></div><div class="flegend">↑ борт · A аэродром · * маяк · ◈ маяк за экраном · M горы · ~ вода · h холмы · f лес · c город · d пустыня · ! гроза</div>'+alertsHTML(f)+"</div>");
+ AU.humLevel(f.ias/PLANES[f.planeId].cruise);
+ syncStrip();
+}
+function flightOpts(){
+ const f=FLIGHT;
+ setOpts([
+  {k:"1",label:"СТАБ",fn:()=>doAction({type:1})},
+  {k:"2",label:"СНИЖ",fn:()=>doAction({type:2})},
+  {k:"3",label:"НАБОР",fn:()=>doAction({type:3})},
+  {k:"4",label:"ТЯГА+",fn:()=>doAction({type:4})},
+  {k:"5",label:"ТЯГА−",fn:()=>doAction({type:5})},
+  {k:"6",label:"ПОСАДКА",fn:()=>doAction({type:6}),cls:"hot"},
+  {k:"7",label:"ВЕТЕР",fn:()=>doAction({type:7})},
+  {k:"8",label:"ОБОГР:"+(f&&f.heater?"ВКЛ":"ВЫКЛ"),fn:()=>doAction({type:8})},
+  {k:"9",label:"КУРС",fn:showCourse},
+  {k:"0",label:"МЕНЮ",fn:showAbort}
+ ],false,"1–9 действия · help справка");
+}
+function doAction(a){
+ if(SCREEN!=="flight"||!FLIGHT)return;
+ const res=stepTurn(FLIGHT,a);
+ print('<span class="dim">▸ ход '+FLIGHT.turn+": "+ANAMES[a.type]+(a.type===9?" "+sgn(a.delta||0)+"°":"")+"</span>");
+ let worst="info";
+ for(const ev of res.events){evtLine(ev);if(ev.k==="crit")worst="crit";else if(ev.k==="warn"&&worst!=="crit")worst="warn";else if(ev.k==="good"&&worst==="info")worst="good";}
+ if(worst==="crit"){AU.alarm();flash("fr");shake();}
+ else if(worst==="warn")AU.warnS();
+ else if(worst==="good")AU.okS();
+ if(res.ended){finishFlight();return;}
+ printHUD();saveFlight();flightOpts();
+}
+function showCourse(){
+ if(SCREEN!=="flight")return;
+ SCREEN="course";
+ print('<span class="gold">СМЕНА КУРСА — выберите разворот (ход будет потрачен):</span>');
+ setOpts([
+  {k:"1",label:"⟲ −45°",fn:()=>{SCREEN="flight";doAction({type:9,delta:-45});}},
+  {k:"2",label:"−15°",fn:()=>{SCREEN="flight";doAction({type:9,delta:-15});}},
+  {k:"3",label:"+15°",fn:()=>{SCREEN="flight";doAction({type:9,delta:15});}},
+  {k:"4",label:"+45° ⟳",fn:()=>{SCREEN="flight";doAction({type:9,delta:45});}},
+  {k:"0",label:"ОТМЕНА",fn:backToFlight}
+ ],false,"разворот тратит ход");
+}
+function backToFlight(){
+ if(!FLIGHT||FLIGHT.status!=="flying"){showMenu();return;}
+ SCREEN="flight";flightOpts();print('<span class="dim">Полёт продолжается.</span>');
+}
+function showAbort(){
+ if(!FLIGHT||FLIGHT.status!=="flying"){showMenu();return;}
+ SCREEN="abort";
+ const iron=FLIGHT.mods.includes("iron");
+ print('<span class="warn">'+(iron?"ЖЕЛЕЗНЫЙ ПИЛОТ: прерывание = крушение!":"Прервать полёт? Он сохранится, можно продолжить из меню.")+"</span>");
+ setOpts([
+  {k:"1",label:iron?"ПРЕРВАТЬ (КРУШЕНИЕ)":"ПРЕРВАТЬ И СОХРАНИТЬ",fn:()=>{
+    if(iron){FLIGHT.status="lost";FLIGHT.endReason="Полёт прерван пилотом (Железный пилот)";FLIGHT.crash=true;finishFlight();}
+    else{saveFlight();AU.humStop();FLIGHT=null;print('<span class="ok">Полёт сохранён. Продолжить можно из главного меню (R).</span>');showMenu();}
+  }},
+  {k:"2",label:"ПРОДОЛЖИТЬ ПОЛЁТ",fn:backToFlight},
+  {k:"0",label:"ОТМЕНА",fn:backToFlight}
+ ]);
+}
+function startFlight(cfg){
+ FLIGHT=createFlight(cfg);LASTCFG=clone(cfg);SCREEN="flight";
+ hr("ВЫЛЕТ · "+FLIGHT.title);
+ const mult=modMult(FLIGHT.mods)*DIFF[FLIGHT.difficulty].score;
+ const modsTxt=FLIGHT.mods.length?FLIGHT.mods.map(id=>MODS.find(m=>m.id===id).name).join(", "):"нет";
+ print('<div class="wrap small">'+S("hi","Борт: "+PLANES[FLIGHT.planeId].name)+" · позывной "+S("gold",FLIGHT.callsign)+" · сложность "+DIFF[FLIGHT.difficulty].name+" · моды: "+esc(modsTxt)+" · множитель ×"+mult.toFixed(2)+"</div>");
+ let obj="Долететь до аэродрома назначения (A) и сесть: высота ≤300 м, скорость в посадочном окне, снижение ≥−700 м/мин.";
+ if(FLIGHT.objective.survive)obj="Продержаться в воздухе "+FLIGHT.objective.survive+" ходов.";
+ if(FLIGHT.mode==="endless")obj="Лететь как можно дальше. Аэродромы (A) — дозаправка и ремонт. Рекорд: "+fmt(META.stats.bestEndless)+" км.";
+ if(FLIGHT.objective.deadline)obj+=" Срок: "+FLIGHT.objective.deadline+" ходов.";
+ print('<div class="wrap">'+S("gold","ЗАДАЧА: ")+esc(obj)+"</div>");
+ print('<div class="dim small">Подсказка: help — справка · map — радар · status — приборы · 0 — меню</div>');
+ AU.ensure();AU.humStart();AU.okS();
+ printHUD();saveFlight();flightOpts();
+}
+function finishFlight(){
+ const f=FLIGHT;const outcome=f.status;
+ const sc=computeScore(f,outcome);
+ let credits=sc.credits;
+ let bonusLines=[];
+ if(outcome==="won"&&f.mode==="contract"&&f.cfg.contract){
+  const idx=clamp(f.cfg.contractIndex|0,0,2);
+  const board=genOffers(META.contracts.seed);
+  const b=board[idx];
+  const matches=!!(b&&b.code===f.cfg.contract.code&&b.from===f.cfg.contract.from&&b.to===f.cfg.contract.to&&b.km===f.cfg.contract.km);
+  const already=!!META.contracts.done[idx];
+  if(matches&&!already){
+   const pay=Math.round(f.cfg.contract.pay*(f.mods.includes("heavy")?1.5:1));
+   credits+=pay;bonusLines.push("Оплата контракта: +"+fmt(pay)+" cr");
+   META.stats.contractsDone++;META.contracts.done[idx]=true;
+   if(META.contracts.done.every(Boolean)){META.contracts.seed=(Date.now()%1e9)>>>0;META.contracts.done=[false,false,false];bonusLines.push("Доска контрактов обновлена.");}
+  }else bonusLines.push(already?"Контракт уже закрыт — повторный рейс без оплаты.":"Доска контрактов обновилась — рейс зачтён как тренировочный.");
+ }
+ if(outcome==="won"&&f.mode==="daily"){
+  const today=new Date().toISOString().slice(0,10);
+  if(META.daily.date!==today||!META.daily.won){credits+=500;bonusLines.push("Бонус рейса дня: +500 cr");}
+  META.daily={date:today,best:Math.max(META.daily.date===today?META.daily.best:0,sc.score),won:true};
+ }
+ const rankBefore=rankOf(META.xp);
+ META.credits+=credits;META.stats.creditsEarned+=credits;META.xp+=sc.xp;
+ META.stats.flights++;META.stats.totalKm+=f.distance;META.stats.totalTurns+=f.turn;META.stats.fuelUsed+=f.stats.fuelUsed;
+ if(outcome==="won")META.stats.wins++;
+ if(outcome==="lost")META.stats.crashes++;
+ if(outcome==="survived")META.stats.emergency++;
+ if(f.mode==="endless")META.stats.bestEndless=Math.max(META.stats.bestEndless,Math.round(f.distance));
+ let stars=0;
+ if(outcome==="won"&&f.mode==="campaign"){
+  stars=1;
+  if(avgHp(f)>=60&&f.fuel/f.fuelCap>=.2)stars=2;
+  const m=MISSIONS.find(x=>x.id===f.missionId)||MISSIONS[0];
+  const par=Math.ceil(m.km/(PLANES[f.planeId].cruise*.82)*60*1.2)+6;
+  if(avgHp(f)>=85&&f.fuel/f.fuelCap>=.3&&f.turn<=par)stars=3;
+  const prev=META.missions[f.missionId]||{stars:0,bestScore:0};
+  META.missions[f.missionId]={stars:Math.max(prev.stars,stars),bestScore:Math.max(prev.bestScore,sc.score)};
+ }
+ META.log.unshift({d:new Date().toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}),mode:{campaign:"КАМП",contract:"КОНТ",endless:"СВОБ",daily:"ДЕНЬ"}[f.mode],plane:f.planeId.toUpperCase(),km:Math.round(f.distance),turns:f.turn,out:{won:"ПОСАДКА",lost:"КРУШЕНИЕ",survived:"ВЫНУЖД",failed:"СРЫВ"}[outcome],score:sc.score});
+ META.log=META.log.slice(0,30);
+ const ach=awardAchievements(META,f,outcome);
+ const rankAfter=rankOf(META.xp);
+ saveMeta();clearFlightSave();AU.humStop();updateTop();
+ SCREEN="debrief";FLIGHT=null;
+ hr("ИТОГИ ПОЛЁТА");
+ if(outcome==="won"){banner("✔  ПОСАДКА ВЫПОЛНЕНА","ok");printPre('<span class="ok">'+esc("        ✈\n  ▁▁▁▁▁▁▔▔▔[A]▔▔▔▁▁▁▁▁▁")+"</span>");AU.fanfare();flash("fg");}
+ else if(outcome==="survived"){banner("▲  ВЫНУЖДЕННАЯ ПОСАДКА — ЭКИПАЖ ЖИВ","warn");AU.warnS();flash("fgold");}
+ else if(outcome==="failed"){banner("✖  ЗАДАНИЕ СОРВАНО","warn");AU.warnS();}
+ else{banner("✖  КРУШЕНИЕ БОРТА","crit");printPre('<span class="crit">'+esc("     \\  |  /\n   ──  *!*  ──\n     /  |  \\")+"</span>");AU.boom();flash("fr");shake();}
+ print('<div class="wrap">'+S("hi",esc(f.endReason||""))+"</div>");
+ const L=[];
+ L.push(S("gold","ДИСТАНЦИЯ ПОЛЁТА: "+f.distance.toFixed(1)+" км")+"   ходов: "+f.turn);
+ L.push(S("hi","НАЛЁТ ВСЕГО (карьера): "+fmt(META.stats.totalKm)+" км"));
+ L.push("Топливо израсходовано: "+fmt(f.stats.fuelUsed)+" кг · остаток "+Math.round(f.fuel/f.fuelCap*100)+"%");
+ L.push("Маяков пройдено: "+f.wpPassed+" · дозаправок: "+f.refuels+" · повреждений: "+Math.round(f.stats.damageTaken)+"%");
+ L.push("Макс. обледенение: "+Math.round(f.stats.maxIcing)+"% · гроз пройдено: "+f.stats.stormsEntered+" · макс. высота: "+fmt(f.stats.maxAlt)+" м");
+ if(stars)L.push("Оценка миссии: "+S("gold","★".repeat(stars)+"☆".repeat(3-stars))+"  (★★★: ресурс ≥85%, топливо ≥30%, без опозданий)");
+ printPre(L.join("\n"),"small");
+ const SL=[];
+ SL.push("База (дистанция×10): "+fmt(sc.base)+" · маяки: "+fmt(sc.wp)+" · посадка: "+fmt(sc.land));
+ SL.push("Множитель (моды×сложность): ×"+sc.mult.toFixed(2));
+ SL.push(S("gold","СЧЁТ: "+fmt(sc.score))+"   +"+fmt(credits)+" cr   +"+fmt(sc.xp)+" XP");
+ for(const b of bonusLines)SL.push(S("gold",b));
+ printPre(SL.join("\n"));
+ if(rankAfter>rankBefore){print('<div class="gold banner">✦ ПОВЫШЕНИЕ: '+RANKS[rankAfter].name+"!</div>");AU.gold();flash("fgold");}
+ for(const a of ach){print('<div class="gold">★ ДОСТИЖЕНИЕ: '+esc(a.name)+" — "+esc(a.desc)+" (+"+a.cr+" cr)</div>");AU.gold();}
+ if(f.mode==="endless")print('<div class="info">Рекорд свободного полёта: '+fmt(META.stats.bestEndless)+" км</div>");
+ const opts=[{k:"1",label:"ЕЩЁ РАЗ",fn:()=>startFlight(clone(LASTCFG))},{k:"2",label:"В МЕНЮ",fn:showMenu}];
+ if(outcome==="won"&&f.mode==="campaign"){
+  const next=MISSIONS.find(m=>m.id===f.missionId+1);
+  if(next&&chapterUnlocked(next.ch))opts.push({k:"3",label:"СЛЕДУЮЩАЯ МИССИЯ",fn:()=>{curMission=next;showBrief();},cls:"hot"});
+ }
+ setOpts(opts,false,"1 повтор · 2 меню");
+}
+const LOGO=[
+" ██████╗ ██╗██╗      ██████╗ ████████╗",
+" ██╔══██╗██║██║     ██╔═══██╗╚══██╔══╝",
+" ██████╔╝██║██║     ██║   ██║   ██║   ",
+" ██╔═══╝ ██║██║     ██║   ██║   ██║   ",
+" ██║     ██║███████╗╚██████╔╝   ██║   ",
+" ╚═╝     ╚═╝╚══════╝ ╚═════╝    ╚═╝   "].join("\n");
+function chapterUnlocked(ch){
+ if(ch===1)return true;
+ const prev=MISSIONS.filter(m=>m.ch===ch-1);
+ const done=prev.filter(m=>META.missions[m.id]&&META.missions[m.id].stars>=1).length;
+ return done>=4;
+}
+function showMenu(){
+ SCREEN="menu";hr("ГЛАВНОЕ МЕНЮ");
+ printPre('<span class="hi">'+LOGO+"</span>",null,0);
+ printPre('<span class="dim">'+esc("          ────────✈────────   БОРТОВОЙ ТЕРМИНАЛ v2.5")+"</span>",null,40);
+ const r=rankOf(META.xp);const next=RANKS[r+1];
+ const xpBar=next?bar((META.xp-RANKS[r].xp)/(next.xp-RANKS[r].xp))+" до «"+next.name+"»":"максимальный ранг";
+ print('<div class="small">'+S("gold","✦ "+RANKS[r].name)+" · "+fmt(META.xp)+" XP "+S("dim",xpBar)+" · "+S("gold",fmt(META.credits)+" cr")+"</div>",null,80);
+ const doneM=Object.values(META.missions).filter(m=>m.stars>=1).length;
+ const starsT=Object.values(META.missions).reduce((a,m)=>a+m.stars,0);
+ const saved=loadFlightSave();
+ const rows=[
+  ["1","КАМПАНИЯ","30 миссий · "+doneM+"/30 · ★"+starsT+"/90",showCampaign],
+  ["2","КОНТРАКТЫ","процедурные рейсы за кредиты",showContracts],
+  ["3","СВОБОДНЫЙ ПОЛЁТ","рекорд: "+fmt(META.stats.bestEndless)+" км",()=>startFlight({mode:"endless",seed:(Date.now()%1e9)>>>0,planeId:META.plane,mods:META.mods,difficulty:META.settings.diff})],
+  ["4","ЕЖЕДНЕВНЫЙ РЕЙС",new Date().toLocaleDateString("ru-RU")+(META.daily.won&&META.daily.date===new Date().toISOString().slice(0,10)?" · выполнен ✓":""),showDaily],
+  ["5","АНГАР","борт: "+PLANES[META.plane].name,()=>{hangarBack="menu";showHangar();}],
+  ["6","МОДЫ","активно: "+META.mods.length+" · ×"+modMult(META.mods).toFixed(2),showMods],
+  ["7","ДОСТИЖЕНИЯ",Object.keys(META.ach).length+"/"+ACH.length,showAch],
+  ["8","ЖУРНАЛ","налёт "+fmt(META.stats.totalKm)+" км · "+META.stats.flights+" вылетов",showJournal],
+  ["9","НАСТРОЙКИ","звук/CRT/тема/сложность",showSettings],
+  ["0","ДИАГНОСТИКА","тесты ядра ("+TESTS.length+" проверок)",showDiag]
+ ];
+ let i=0;
+ for(const [k,name,desc] of rows){print('<div>'+S("hi","["+k+"]")+" "+S("ok",padE(name,18))+" "+S("dim",desc)+"</div>",null,120+i*35);i++;}
+ if(saved)print('<div class="gold">⚠ НЕЗАВЕРШЁННЫЙ ПОЛЁТ: '+esc(saved.title)+", ход "+saved.turn+" · "+saved.distance.toFixed(0)+" км. Клавиша R — продолжить.</div>",null,500);
+ print('<div class="dim small">Контента: 30 миссий · ∞ контрактов · 5 бортов · 12 модов · 24 достижения · 7 рангов — 20+ часов до «Легенды неба». Введите номер или help.</div>',null,540);
+ const opts=rows.map(([k,name,,fn])=>({k,label:name,fn}));
+ if(saved)opts.push({k:"R",label:"ПРОДОЛЖИТЬ ПОЛЁТ",fn:resumeFlight,cls:"hot"});
+ setOpts(opts,false,saved?"цифра = раздел · R = продолжить":"цифра = раздел · help справка");
+}
+function resumeFlight(){
+ const f=loadFlightSave();
+ if(!f){err("Сохранённый полёт не найден.");showMenu();return;}
+ FLIGHT=f;LASTCFG=clone(f.cfg);SCREEN="flight";
+ hr("ПОЛЁТ ВОССТАНОВЛЕН");
+ print('<span class="ok">С возвращением, командир. Ход '+f.turn+", "+esc(f.title)+".</span>");
+ AU.ensure();AU.humStart();printHUD();flightOpts();
+}
+function showCampaign(){
+ SCREEN="campaign";hr("КАМПАНИЯ · 5 ГЛАВ");
+ const opts=[];
+ for(let ch=1;ch<=5;ch++){
+  const ms=MISSIONS.filter(m=>m.ch===ch);
+  const done=ms.filter(m=>META.missions[m.id]&&META.missions[m.id].stars>=1).length;
+  const un=chapterUnlocked(ch);
+  print('<div>'+S("hi","["+ch+"]")+" "+S(un?"ok":"dim",padE("ГЛАВА "+ch+" · "+CHAPTERS[ch-1],34))+S(un?"gold":"dim",un?done+"/6":"[ЗАКРЫТО — нужно 4 миссии пред. главы]")+"</div>");
+  opts.push({k:String(ch),label:"ГЛ."+ch,fn:()=>{if(!un){err("Глава закрыта. Пройдите минимум 4 миссии предыдущей главы.");return;}curChapter=ch;showChapter();}});
+ }
+ opts.push({k:"0",label:"НАЗАД",fn:showMenu});
+ setOpts(opts);
+}
+function showChapter(){
+ SCREEN="chapter";hr("ГЛАВА "+curChapter+" · "+CHAPTERS[curChapter-1]);
+ const ms=MISSIONS.filter(m=>m.ch===curChapter);
+ const opts=[];
+ ms.forEach((m,i)=>{
+  const rec=META.missions[m.id];
+  const st=rec?"★".repeat(rec.stars)+"☆".repeat(3-rec.stars):"☆☆☆";
+  print('<div>'+S("hi","["+(i+1)+"]")+" "+S("ok",padE(m.name,26))+S("gold",st)+" "+S("dim",m.km+" км")+"</div>");
+  opts.push({k:String(i+1),label:m.name.toUpperCase().slice(0,12),fn:()=>{curMission=m;showBrief();}});
+ });
+ opts.push({k:"0",label:"НАЗАД",fn:showCampaign});
+ setOpts(opts);
+}
+function showBrief(){
+ SCREEN="brief";const m=curMission||MISSIONS[0];hr("БРИФИНГ · МИССИЯ "+m.id);
+ banner(m.name.toUpperCase(),"hi");
+ print('<div class="wrap">'+esc(m.brief)+"</div>");
+ const p=PLANES[META.plane];
+ const par=Math.ceil(m.km/(p.cruise*.82)*60*1.2)+6;
+ const L=[];
+ L.push("Дистанция: "+S("gold",m.km+" км")+" · ориентир: "+par+" ходов на ★★★");
+ L.push("Стартовое топливо: "+Math.round((m.startFuelPct||1)*100)+"%"+(m.reserves?" · запасные аэродромы (A) доступны":""));
+ if(m.type==="survive")L.push("Цель: продержаться "+S("gold",m.turns+" ходов"));
+ if(m.script&&m.script.length)L.push(S("warn","⚠ По сценарию запланированы нештатные ситуации."));
+ L.push("Борт: "+S("hi",p.name)+" · моды ×"+modMult(META.mods).toFixed(2)+" · сложность "+DIFF[META.settings.diff].name);
+ printPre(L.join("\n"),"small");
+ setOpts([
+  {k:"1",label:"ВЫЛЕТ",fn:()=>startFlight({mode:"campaign",missionId:m.id,seed:(m.id*7919+13)>>>0,planeId:META.plane,mods:META.mods,difficulty:META.settings.diff}),cls:"hot"},
+  {k:"2",label:"СМЕНИТЬ БОРТ",fn:()=>{hangarBack="brief";showHangar();}},
+  {k:"0",label:"НАЗАД",fn:showChapter}
+ ]);
+}
+function showContracts(){
+ SCREEN="contracts";hr("ДОСКА КОНТРАКТОВ");
+ const offers=genOffers(META.contracts.seed);
+ const opts=[];
+ offers.forEach((o,i)=>{
+  const done=META.contracts.done[i];
+  const sev=o.severity<.35?["спокойное небо","ok"]:o.severity<.7?["переменная облачность, фронты","warn"]:["штормовое предупреждение","crit"];
+  print('<div>'+S("hi","["+(i+1)+"]")+" "+S(done?"dim":"ok",padE(o.from+" → "+o.to,32))+S("gold",fmt(o.pay)+" cr")+"</div>");
+  print('<div class="dim small">    '+o.code+" · "+o.km+" км · груз: "+esc(o.cargo)+" · "+S(sev[1],sev[0])+(done?" · ВЫПОЛНЕН ✓":"")+"</div>");
+  opts.push({k:String(i+1),label:(done?"✓ ":"")+o.to.toUpperCase().slice(0,10),fn:()=>{
+   if(done){err("Контракт уже выполнен. Обновите доску [4].");return;}
+   const p=PLANES[META.plane];
+   const turns=Math.ceil(o.km/(p.cruise*.8)*60*1.35)+8;
+   startFlight({mode:"contract",contract:Object.assign({},o,{turns}),contractIndex:i,seed:(META.contracts.seed+i*101)>>>0,planeId:META.plane,mods:META.mods,difficulty:META.settings.diff});
+  },dis:done});
+ });
+ print('<div class="dim small">Срок считается по крейсерской скорости вашего борта. Оплата — только при посадке в пункте назначения.</div>');
+ opts.push({k:"4",label:"ОБНОВИТЬ (−60 cr)",fn:()=>{
+  if(META.credits<60){err("Недостаточно кредитов (нужно 60).");return;}
+  META.credits-=60;META.contracts.seed=(Date.now()%1e9)>>>0;META.contracts.done=[false,false,false];saveMeta();updateTop();showContracts();
+ }});
+ opts.push({k:"0",label:"НАЗАД",fn:showMenu});
+ setOpts(opts);
+}
+function showDaily(){
+ SCREEN="daily";hr("ЕЖЕДНЕВНЫЙ РЕЙС");
+ const today=new Date().toISOString().slice(0,10);
+ const seed=seedForDate(today);
+ const planeId=["c172","dc3","b737"][seed%3];
+ const pool=["fogwar","headwind","turbplus","night","realism"];
+ const mods=[pool[seed%5],pool[(seed>>3)%5]].filter((v,i,a)=>a.indexOf(v)===i);
+ const km=480+(seed%5)*40;
+ const doneToday=META.daily.date===today&&META.daily.won;
+ print('<div class="wrap">Один маршрут для всех пилотов планеты. Сид дня: '+S("gold",String(seed))+". Борт дня: "+S("hi",PLANES[planeId].name)+" · "+km+" км · моды дня: "+S("warn",mods.map(id=>MODS.find(m=>m.id===id).name).join(", "))+".</div>");
+ print('<div class="small">'+(doneToday?S("ok","✓ Рейс дня выполнен. Лучший счёт: "+fmt(META.daily.best)):S("gold","Первая победа сегодня: +500 cr бонус."))+"</div>");
+ setOpts([
+  {k:"1",label:doneToday?"ЛЕТЕТЬ ЕЩЁ (тренировка)":"ВЫЛЕТ",fn:()=>startFlight({mode:"daily",seed,planeId,mods,km,difficulty:META.settings.diff}),cls:"hot"},
+  {k:"0",label:"НАЗАД",fn:showMenu}
+ ]);
+}
+function showHangar(){
+ SCREEN="hangar";hr("АНГАР · ВЫБОР БОРТА");
+ const opts=[];
+ PLANE_IDS.forEach((id,i)=>{
+  const p=PLANES[id];const un=META.unlocked.includes(id);const sel=META.plane===id;
+  const stat=S("dim","топл ")+bar(p.fuelCap/12000,6)+" "+S("dim","скор ")+bar(p.cruise/1600,6)+" "+S("dim","подъём ")+bar(p.climb/1200,6);
+  print('<div>'+S("hi","["+(i+1)+"]")+" "+S(sel?"gold":un?"ok":"dim",padE(p.name,26))+(sel?S("gold"," ◄ ВЫБРАН"):un?S("dim","доступен"):S("warn",fmt(p.price)+" cr"))+"</div>");
+  print('<div class="dim small">    '+esc(p.cls)+" · "+stat+" · двиг×"+p.engines+"</div>");
+  print('<div class="dim small wrap">    '+esc(p.desc)+"</div>");
+  opts.push({k:String(i+1),label:p.name.split(" ")[0].toUpperCase(),fn:()=>{
+   if(!un){
+    if(META.credits>=p.price){META.credits-=p.price;META.unlocked.push(id);META.plane=id;saveMeta();updateTop();AU.gold();flash("fgold");print('<div class="gold">✦ Куплен и выбран: '+esc(p.name)+"!</div>");}
+    else{err("Не хватает кредитов: нужно "+fmt(p.price)+" cr.");return;}
+   }else{META.plane=id;saveMeta();updateTop();AU.okS();print('<div class="ok">Борт выбран: '+esc(p.name)+"</div>");}
+   if(hangarBack==="brief")showBrief();else showHangar();
+  }});
+ });
+ opts.push({k:"0",label:"НАЗАД",fn:()=>{hangarBack==="brief"?showBrief():showMenu();}});
+ setOpts(opts);
+}
+function showMods(){
+ SCREEN="mods";hr("МОДЫ · МОДИФИКАТОРЫ СЛОЖНОСТИ");
+ print('<div class="small">Активные моды перемножают счёт (и риск). Сейчас: '+S("gold","×"+modMult(META.mods).toFixed(2))+" · сложность "+DIFF[META.settings.diff].name+" (×"+DIFF[META.settings.diff].score+")</div>");
+ const opts=[];const r=rankOf(META.xp);
+ MODS.forEach((m,i)=>{
+  const on=META.mods.includes(m.id);const un=r>=m.req;
+  print('<div class="small">'+S("hi","["+padS(i+1,2)+"]")+" "+S(on?"gold":un?"ok":"dim",padE((on?"◉ ":"○ ")+m.name,24))+S("warn","×"+m.mult.toFixed(2))+" "+S("dim",m.desc+(un?"":" · нужен ранг «"+RANKS[m.req].name+"»"))+"</div>");
+  opts.push({k:String(i+1),label:(on?"◉":"○")+m.name.split(" ")[0],fn:()=>{
+   if(!un){err("Мод закрыт. Нужен ранг «"+RANKS[m.req].name+"».");return;}
+   if(on)META.mods=META.mods.filter(x=>x!==m.id);else META.mods.push(m.id);
+   saveMeta();AU.tick();showMods();
+  }});
+ });
+ opts.push({k:"13",label:"СБРОСИТЬ ВСЕ",fn:()=>{META.mods=[];saveMeta();showMods();}});
+ opts.push({k:"0",label:"НАЗАД",fn:showMenu});
+ setOpts(opts,true,"введите номер + Enter");
+}
+function showAch(){
+ SCREEN="ach";hr("ДОСТИЖЕНИЯ · "+Object.keys(META.ach).length+"/"+ACH.length);
+ for(const a of ACH){
+  const got=!!META.ach[a.id];
+  print('<div class="small">'+S(got?"gold":"dim",got?"★":"·")+" "+S(got?"hi":"dim",padE(a.name,20))+" "+S("dim",a.desc)+" "+S(got?"gold":"dim","+"+a.cr+" cr")+"</div>");
+ }
+ setOpts([{k:"0",label:"НАЗАД",fn:showMenu}]);
+}
+function showJournal(){
+ SCREEN="journal";hr("ЖУРНАЛ ПОЛЁТОВ");
+ const s=META.stats;
+ const L=[];
+ L.push("Вылетов: "+S("hi",s.flights)+" · посадок: "+S("ok",s.wins)+" · крушений: "+S("crit",s.crashes)+" · вынужденных: "+S("warn",s.emergency));
+ L.push("Налёт: "+S("gold",fmt(s.totalKm)+" км")+" · ходов: "+fmt(s.totalTurns)+" · сожжено: "+fmt(s.fuelUsed)+" кг");
+ L.push("Контрактов закрыто: "+s.contractsDone+" · заработано: "+fmt(s.creditsEarned)+" cr · рекорд свободы: "+fmt(s.bestEndless)+" км");
+ printPre(L.join("\n"),"small");
+ if(META.log.length){
+  printPre(S("dim","ДАТА  РЕЖИМ БОРТ    КМ     ХОД  ИСХОД    СЧЁТ"),"small");
+  for(const e of META.log.slice(0,10)){
+   const cls=e.out==="ПОСАДКА"?"ok":e.out==="КРУШЕНИЕ"?"crit":"warn";
+   printPre(padE(e.d,6)+padE(e.mode,6)+padE(e.plane,8)+padS(fmt(e.km),5)+"  "+padS(e.turns,4)+"  "+S(cls,padE(e.out,9))+padS(fmt(e.score),7),"small");
+  }
+ }else print('<div class="dim">Журнал пуст. Пора лететь.</div>');
+ setOpts([
+  {k:"1",label:"ОЧИСТИТЬ ЖУРНАЛ",fn:()=>{SCREEN="confirm";print('<span class="warn">Стереть записи журнала? [1] да [2] нет</span>');
+   setOpts([{k:"1",label:"ДА",fn:()=>{META.log=[];saveMeta();showJournal();}},{k:"2",label:"НЕТ",fn:showJournal},{k:"0",label:"ОТМЕНА",fn:showJournal}]);}},
+  {k:"0",label:"НАЗАД",fn:showMenu}
+ ]);
+}
+function showSettings(){
+ SCREEN="settings";hr("НАСТРОЙКИ");
+ const st=META.settings;
+ const rows=[
+  ["1","ЗВУК",st.sound?"ВКЛ":"ВЫКЛ",()=>{st.sound=!st.sound;applySettings();saveMeta();AU.ensure();AU.okS();showSettings();}],
+  ["2","ГРОМКОСТЬ",Math.round(st.vol*100)+"%",()=>{st.vol=st.vol>=.95?.3:st.vol>=.55?1:.6;applySettings();saveMeta();AU.okS();showSettings();}],
+  ["3","CRT-ЭФФЕКТЫ",st.crt?"ВКЛ":"ВЫКЛ",()=>{st.crt=!st.crt;applySettings();saveMeta();showSettings();}],
+  ["4","ТЕМА ФОСФОРА",{green:"ЗЕЛЁНЫЙ",amber:"ЯНТАРЬ",ice:"ЛЁД"}[st.theme],()=>{st.theme=st.theme==="green"?"amber":st.theme==="amber"?"ice":"green";applySettings();saveMeta();showSettings();}],
+  ["5","ВЫВОД ТЕКСТА",st.typing==="fast"?"МГНОВЕННО":"КИНО",()=>{st.typing=st.typing==="fast"?"cine":"fast";saveMeta();showSettings();}],
+  ["6","СЛОЖНОСТЬ",DIFF[st.diff].name+" (×"+DIFF[st.diff].score+")",()=>{st.diff=st.diff==="cadet"?"pilot":st.diff==="pilot"?"ace":"cadet";saveMeta();showSettings();}],
+  ["7","СПРАВКА","help",()=>{helpBack="settings";showHelp();}],
+  ["8","СБРОС ПРОГРЕССА","опасно",()=>{SCREEN="confirm";print('<span class="crit">Полный сброс карьеры, ангара, достижений. Точно? [1] да [2] нет</span>');
+   setOpts([{k:"1",label:"ДА, СТЕРЕТЬ",fn:()=>{META=defMeta();saveMeta();clearFlightSave();applySettings();print('<span class="warn">Прогресс сброшен. Чистое небо, курсант.</span>');showMenu();}},{k:"2",label:"НЕТ",fn:showSettings},{k:"0",label:"ОТМЕНА",fn:showSettings}]);}]
+ ];
+ for(const [k,n,v] of rows)print('<div>'+S("hi","["+k+"]")+" "+S("ok",padE(n,20))+S("gold",v)+"</div>");
+ const opts=rows.map(([k,n,,fn])=>({k,label:n.split(" ")[0],fn}));
+ opts.push({k:"0",label:"НАЗАД",fn:showMenu});
+ setOpts(opts);
+}
+function showDiag(){
+ SCREEN="diag";hr("ДИАГНОСТИКА СИСТЕМЫ");
+ print('<div class="dim">Прогон '+TESTS.length+" проверок ядра: ГСЧ, рельеф, топливо, отказы, посадки, моды, сохранения, фазз-симуляция…</div>");
+ const t=runTests();
+ for(let i=0;i<t.results.length;i++){
+  const r=t.results[i];
+  print('<div class="small '+(r.ok?"ok":"crit")+'">'+(r.ok?"✓":"✗")+" "+padS(i+1,2)+" "+esc(r.name)+(r.ok?"":' — '+esc(r.err))+' <span class="dim">'+r.ms.toFixed(1)+" мс</span></div>");
+ }
+ banner(t.pass===t.total?"ВСЕ СИСТЕМЫ В НОРМЕ: "+t.pass+"/"+t.total:"ОБНАРУЖЕН СБОЙ: "+t.pass+"/"+t.total,t.pass===t.total?"ok":"crit");
+ print('<div class="dim small">Время прогона: '+t.ms.toFixed(1)+" мс. Тесты также выполняются при каждой загрузке терминала.</div>");
+ if(t.pass===t.total)AU.okS();else AU.alarm();
+ setOpts([{k:"1",label:"ПРОГНАТЬ СНОВА",fn:showDiag},{k:"0",label:"НАЗАД",fn:showMenu}]);
+}
+function showHelp(){
+ SCREEN="help";hr("СПРАВКА ПИЛОТА");
+ const sec=(t)=>print('<div class="gold" style="margin-top:6px">── '+t+" ──</div>");
+ sec("ДЕЙСТВИЯ (каждое тратит 1 ход = 1 минута полёта)");
+ printPre([
+  "[1] Стабилизировать — держать параметры",
+  "[2] Снижение  [3] Набор высоты (расход выше при наборе)",
+  "[4] Тяга +    [5] Тяга − (скорость влияет на расход и срыв)",
+  "[6] Аварийная посадка — исход зависит от высоты/скорости/варио и грунта",
+  "[7] Компенсировать ветер — курс на маяк с учётом сноса",
+  "[8] Обогрев вкл/вык — топит лёд, +18% расхода",
+  "[9] Сменить курс ±15°/±45° — обход гор (M), воды (~), гроз (!)",
+  "[0] Меню/прервать · Esc — то же"
+ ].join("\n"),"small");
+ sec("ПОСАДКА НА ПОЛОСЕ (A) — ГАРАНТИЯ УСПЕХА, ЕСЛИ:");
+ printPre("высота ≤300 м · скорость в окне борта (см. строку ПОСАДКА) · варио ≥−700 м/мин\nПосле снижения [2] выровняйте борт [1] на один ход, иначе варио слишком большое.\nВне полосы шансы: равнина 85% · пустыня 80% · лес 60% · холмы 40% · город 30% · вода 15% · горы 5%","small wrap");
+ sec("СИМВОЛЫ РАДАРА");
+ printPre("↑ борт · A аэродром (дозаправка+ремонт) · * маяк · ◈ маяк за экраном\nM горы 3000 м · h холмы 800 м · c город 350 м · f лес 150 м · ~ вода · d пустыня · ! гроза · ░ нет данных","small wrap");
+ sec("УГРОЗЫ");
+ printPre("Срыв потока: скорость < порога (лёд поднимает порог) → просадка 350 м/ход\nПревышение Vmax: урон конструкции; Vmax+100 — разрушение в воздухе\nЛёд: растёт при t≤0 во влажной погоде; 85%+ ест двигатели\nГроза (!): болтанка, молнии. Пожар: скр ≤420 и выс ≤4500 гасят за 3 хода\nТопливо 0 / все двигатели 0 / высота ≤ рельефа — конец полёта","small wrap");
+ sec("КОМАНДЫ");
+ printPre("help · map · status · save · resume · menu · abort · clear · sound · theme · crt\nСтрелки ↑↓ в поле ввода — история команд. R в меню — продолжить полёт.","small wrap");
+ sec("ПРОГРЕСС");
+ printPre("Счёт = (дистанция×10 + маяки×120 + бонус посадки) × моды × сложность\nКредиты открывают борта в ангаре. XP растит ранг (7 ступеней).\n★★★ миссии: ресурс ≥85%, топливо ≥30%, без опозданий. Моды перемножают счёт.","small wrap");
+ setOpts([{k:"0",label:"НАЗАД",fn:()=>{renderScreen(helpBack);}}]);
+}
+function renderScreen(name){
+ switch(name){
+  case "menu":showMenu();break;
+  case "campaign":showCampaign();break;
+  case "chapter":showChapter();break;
+  case "brief":showBrief();break;
+  case "contracts":showContracts();break;
+  case "hangar":showHangar();break;
+  case "mods":showMods();break;
+  case "ach":showAch();break;
+  case "journal":showJournal();break;
+  case "settings":showSettings();break;
+  case "diag":showDiag();break;
+  case "daily":showDaily();break;
+  case "flight":if(FLIGHT){SCREEN="flight";printHUD();flightOpts();}else showMenu();break;
+  default:showMenu();
+ }
+}
+function globalCmd(v){
+ switch(v){
+  case "help":case "?":case "справка":helpBack=SCREEN;showHelp();return true;
+  case "menu":case "меню":
+   if(FLIGHT&&FLIGHT.status==="flying"){
+    if(SCREEN==="flight")showAbort();
+    else backToFlight();
+   }else{AU.humStop();showMenu();}
+   return true;
+  case "map":if(FLIGHT&&SCREEN==="flight"){printPre(mapHTML(FLIGHT));return true;}err("Радар доступен только в полёте.");return true;
+  case "status":if(FLIGHT&&SCREEN==="flight"){printPre(instHTML(FLIGHT));return true;}err("Приборы доступны только в полёте.");return true;
+  case "save":if(FLIGHT&&FLIGHT.status==="flying"){if(FLIGHT.mods.includes("iron"))err("Железный пилот: сохранение недоступно.");else{saveFlight();print('<span class="ok">Полёт сохранён.</span>');}return true;}err("Нет активного полёта.");return true;
+  case "resume":case "продолжить":case "r":resumeFlight();return true;
+  case "abort":case "прервать":if(FLIGHT&&FLIGHT.status==="flying")showAbort();else err("Нет активного полёта.");return true;
+  case "clear":out.innerHTML="";return true;
+  case "sound":META.settings.sound=!META.settings.sound;applySettings();saveMeta();AU.ensure();print('<span class="ok">Звук '+(META.settings.sound?"включён":"выключен")+".</span>");return true;
+  case "theme":META.settings.theme=META.settings.theme==="green"?"amber":META.settings.theme==="amber"?"ice":"green";applySettings();saveMeta();return true;
+  case "crt":META.settings.crt=!META.settings.crt;applySettings();saveMeta();return true;
+ }
+ return false;
+}
+function submit(v){
+ v=v.trim();if(!v)return;
+ echo(v);hist.unshift(v);if(hist.length>40)hist.pop();histIdx=-1;
+ const low=v.toLowerCase();
+ if(globalCmd(low))return;
+ const o=OPTS.find(o=>o.k.toLowerCase()===low);
+ if(o){if(o.dis){err("Этот пункт сейчас недоступен.");return;}AU.tick();o.fn();return;}
+ err("Неизвестная команда: "+v+". help — справка.");
+}
+cmd.addEventListener("keydown",e=>{
+ if(e.key==="Enter"){e.preventDefault();if(SCREEN==="boot"||typing){bootSkip=true;cmd.value="";return;}const v=cmd.value;cmd.value="";AU.ensure();submit(v);return;}
+ if(e.key==="ArrowUp"){if(hist.length){histIdx=Math.min(histIdx+1,hist.length-1);cmd.value=hist[histIdx];}e.preventDefault();return;}
+ if(e.key==="ArrowDown"){if(histIdx>0){histIdx--;cmd.value=hist[histIdx];}else{histIdx=-1;cmd.value="";}e.preventDefault();return;}
+});
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ AU.ensure();
+ if(SCREEN==="boot"||typing){bootSkip=true;return;}
+ if(e.key==="Escape"){
+  e.preventDefault();
+  if(SCREEN==="course"||SCREEN==="abort")backToFlight();
+  else if(SCREEN==="flight")showAbort();
+  else if(SCREEN!=="menu")showMenu();
+  return;
+ }
+ if(/^[0-9]$/.test(e.key)&&!e.repeat&&!MULTI&&cmd.value===""){
+  const o=OPTS.find(o=>o.k===e.key);
+  if(o&&!o.dis){e.preventDefault();echo(o.k);AU.tick();o.fn();}
+  return;
+ }
+ if((e.key==="r"||e.key==="R"||e.key==="к"||e.key==="К")&&!e.repeat&&cmd.value===""){
+  const o=OPTS.find(o=>o.k==="R");
+  if(o){e.preventDefault();echo("R");AU.tick();o.fn();}
+ }
+});
+$("bSound").addEventListener("click",()=>{AU.ensure();META.settings.sound=!META.settings.sound;applySettings();saveMeta();AU.okS();cmd.focus({preventScroll:true});});
+$("bCrt").addEventListener("click",()=>{META.settings.crt=!META.settings.crt;applySettings();saveMeta();cmd.focus({preventScroll:true});});
+$("bTheme").addEventListener("click",()=>{META.settings.theme=META.settings.theme==="green"?"amber":META.settings.theme==="amber"?"ice":"green";applySettings();saveMeta();cmd.focus({preventScroll:true});});
+$("bHome").addEventListener("click",()=>{AU.ensure();echo("menu");globalCmd("menu");cmd.focus({preventScroll:true});});
+term.addEventListener("click",()=>{if(window.getSelection().toString()==="")cmd.focus({preventScroll:true});});
+if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches){cmd.setAttribute("inputmode","none");cmd.placeholder="используйте клавиши ниже ▾";}
+document.addEventListener("visibilitychange",()=>{
+ if(!AU.ctx||!AU.humG)return;
+ if(document.hidden)AU.humG.gain.setTargetAtTime(0,AU.ctx.currentTime,0.05);
+ else if(FLIGHT&&FLIGHT.status==="flying")AU.humLevel(FLIGHT.ias/PLANES[FLIGHT.planeId].cruise);
+});
+window.addEventListener("error",ev=>{try{print('<div class="crit">СИСТЕМНАЯ ОШИБКА: '+esc(ev.message)+" — игра продолжает работу.</div>");}catch(e){}});
+function typeLines(lines,cls,done){
+ typing=true;let i=0;
+ function next(){
+  if(bootSkip){while(i<lines.length){print(lines[i],cls);i++;}typing=false;done&&done();return;}
+  if(i>=lines.length){typing=false;done&&done();return;}
+  print(lines[i],cls);i++;setTimeout(next,META.settings.typing==="cine"?170:70);
+ }
+ next();
+}
+function boot(){
+ loadMeta();applySettings();
+ print('<span class="boot">[ 0.000] ПИЛОТ-OS v2.5 · BIOS фосфорного терминала · инициализация…</span>');
+ cmd.focus({preventScroll:true});
+ setTimeout(()=>{
+  const t=runTests();
+  const bootLines=[
+   '<span class="boot">[ 0.142] Память приборов: 640K OK · гироскопы: OK · топливные датчики: OK</span>',
+   '<span class="boot">[ 0.318] Метеорадар: калибровка… OK · генератор местности: сид-шум OK</span>',
+   '<span class="boot">[ 0.502] Загрузка контента: 30 миссий · 5 бортов · 12 модов · 24 достижения… OK</span>',
+   '<span class="'+(t.pass===t.total?"ok":"crit")+'">[ 0.666] САМОТЕСТ ЯДРА: '+t.pass+"/"+t.total+(t.pass===t.total?" — ВСЕ СИСТЕМЫ В НОРМЕ":" — СБОЙ! см. ДИАГНОСТИКА [0]")+" · "+t.ms.toFixed(0)+" мс</span>",
+   '<span class="boot">[ 0.804] Профиль пилота: '+RANKS[rankOf(META.xp)].name+" · налёт "+fmt(META.stats.totalKm)+" км · "+fmt(META.credits)+' cr</span>',
+   '<span class="dim">[ 0.999] Добро пожаловать на борт. Любая клавиша — пропустить заставку.</span>'
+  ];
+  typeLines(bootLines,null,()=>{
+   const saved=loadFlightSave();
+   if(saved){
+    SCREEN="resume";
+    print('<div class="gold">⚠ НЕЗАВЕРШЁННЫЙ ПОЛЁТ: '+esc(saved.title)+" · ход "+saved.turn+" · "+saved.distance.toFixed(0)+" км. Продолжить?</div>");
+    setOpts([
+     {k:"1",label:"ПРОДОЛЖИТЬ ПОЛЁТ",fn:resumeFlight,cls:"hot"},
+     {k:"2",label:"СБРОСИТЬ И В МЕНЮ",fn:()=>{clearFlightSave();showMenu();}}
+    ]);
+   }else showMenu();
+  });
+ },20);
+}
+boot();
+</script>
+</body>
+</html>
